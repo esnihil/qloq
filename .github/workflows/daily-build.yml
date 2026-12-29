@@ -1,0 +1,110 @@
+name: Daily Build
+
+on:
+  # Trigger twice daily at 09:00 and 18:00 UTC
+  schedule:
+    - cron: '0 9,18 * * *'
+  # Also allow manual dispatch
+  workflow_dispatch:
+
+jobs:
+  # Skip the build when there are no new commits in the past 24 hours
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for recent commits
+        id: check
+        run: |
+          # Always build on manual workflow dispatch
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Scheduled runs build only when there are new commits in the last 24 hours
+          if [ -n "$(git log --since='24 hours ago' --oneline)" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            echo "No new commits in the last 24 hours; skipping build."
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required to publish prerelease assets
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Match JetBrains Runtime 21 bundled with Android Studio
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'jetbrains'
+          java-version: '21'
+        env:
+          # Pass token so the JetBrains installer avoids GitHub API rate limits
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The :web module runs `pnpm run build` during preBuild, so Node + pnpm are required
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web-ui/pnpm-lock.yaml
+
+      # Gradle's buildWebUi task runs build without install; install dependencies beforehand
+      - name: Install web-ui dependencies
+        working-directory: web-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+      - name: Prepare build files
+        run: |
+          # Decode base64-encoded release keystore
+          echo "${{ secrets.KEY_BASE64 }}" | base64 -d > app/app.key
+
+          # Write signing properties to local.properties
+          echo "${{ secrets.SIGNING_CONFIG }}" > local.properties
+
+      - name: Gradle Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleGithubRelease
+
+      # Publish APKs directly as a rolling nightly prerelease
+      - name: Publish nightly prerelease
+        uses: softprops/action-gh-release@v2
+        if: success()
+        with:
+          tag_name: nightly # Fixed tag overwritten on each nightly build
+          name: Nightly Build
+          prerelease: true
+          body: |
+            Automated nightly build for commit `${{ github.sha }}`.
+
+            > ⚠️ Development build for testing only — stability is not guaranteed.
+          # mapping.txt is shared across all ABI APKs for deobfuscating crash stack traces
+          files: |
+            app/build/outputs/apk/github/release/*.apk
+            app/build/outputs/mapping/githubRelease/mapping.txt

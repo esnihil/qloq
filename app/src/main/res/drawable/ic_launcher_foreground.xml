@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome Qloq geometric mark from web-ui/app/components/logo.tsx,
+         centered and scaled to fit the 72dp adaptive-icon safe zone. -->
+    <group
+        android:scaleX="0.52"
+        android:scaleY="0.52"
+        android:translateX="4.08"
+        android:translateY="4.47">
+        <path
+            android:fillColor="#000000"
+            android:pathData="M88 32 H104 V65 L96 73 L88 65 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M88 158.5 V116.5 L96 108.5 L104 116.5 V158.5 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M34 83 H70 L77.5 90.5 L55 113 H34 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M158 83 H122 L114.5 90.5 L137 113 H158 Z" />
+        <path
+            android:fillColor="#000000"
+            android:pathData="M48 54 L58 44.5 L96 82.5 L134 44.5 L144 54 V77 H118.5 L104.5 91 L142 128.5 V146.5 L133.5 155 L111.5 133 V113.5 L96 98 L80.5 113.5 V133 L58.5 155 L50 146.5 V128.5 L87.5 91 L73.5 77 H48 Z" />
+    </group>
+</vector>

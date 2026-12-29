@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  # Trigger on semantic version tags prefixed with `v` (e.g., v1.0.0); ignores tags like `nightly`
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+env:
+  # Google Play track (used only when PLAY_SERVICE_ACCOUNT_JSON is configured)
+  PLAY_TRACK: production
+  # Upload as draft so release notes can be reviewed before publishing in Play Console
+  PLAY_STATUS: draft
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required to create draft GitHub Releases
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Verify tag matches versionName (stripping the leading `v`) to avoid mismatched artifacts
+      - name: Check version
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          VERSION_NAME=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          if [ "$VERSION" != "$VERSION_NAME" ]; then
+            echo "::error::Tag version ($VERSION) does not match versionName ($VERSION_NAME)"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Gate optional Play Console build and upload on secret availability
+      - name: Check Google Play configuration
+        id: play_config
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "PLAY_SERVICE_ACCOUNT_JSON is not set; skipping Google Play build and upload."
+          fi
+
+      # Match JetBrains Runtime 21 bundled with Android Studio
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'jetbrains'
+          java-version: '21'
+        env:
+          # Pass token so the JetBrains installer avoids GitHub API rate limits
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The :web module runs `pnpm run build` during preBuild, so Node + pnpm are required
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web-ui/pnpm-lock.yaml
+
+      # Gradle's buildWebUi task runs build without install; install dependencies beforehand
+      - name: Install web-ui dependencies
+        working-directory: web-ui
+        run: pnpm install --frozen-lockfile
+
+      - name: Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+
+      - name: Prepare build files
+        run: |
+          # Decode base64-encoded release keystore
+          echo "${{ secrets.KEY_BASE64 }}" | base64 -d > app/app.key
+
+          # Write signing properties to local.properties
+          echo "${{ secrets.SIGNING_CONFIG }}" > local.properties
+
+      # Build flavors separately: splits.abi disables ABI splitting when a bundle task is in the same invocation
+      - name: Build GitHub APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleGithubRelease
+
+      - name: Build Play AAB
+        if: steps.play_config.outputs.enabled == 'true'
+        run: ./gradlew bundlePlayRelease
+
+      # Stage versioned arm64-v8a APK, universal APK, and zipped R8 mapping file
+      - name: Prepare release assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/github/release/*-arm64-v8a-release.apk "dist/Qloq-v${VERSION}-arm64-v8a.apk"
+          cp app/build/outputs/apk/github/release/*-universal-release.apk "dist/Qloq-v${VERSION}-universal.apk"
+          cp app/build/outputs/mapping/githubRelease/mapping.txt "dist/mapping-v${VERSION}.txt"
+          (cd dist && zip -j "mapping-v${VERSION}.zip" "mapping-v${VERSION}.txt" && rm "mapping-v${VERSION}.txt")
+          ls -l dist
+
+      # Create a draft GitHub Release to review and attach release notes before publishing
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Qloq ${{ steps.version.outputs.tag }}
+          draft: true
+          files: dist/*
+
+      - name: Upload to Google Play
+        if: steps.play_config.outputs.enabled == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.esnihil.qloq
+          releaseFiles: app/build/outputs/bundle/playRelease/*.aab
+          mappingFile: app/build/outputs/mapping/playRelease/mapping.txt
+          releaseName: ${{ steps.version.outputs.version }}
+          track: ${{ env.PLAY_TRACK }}
+          status: ${{ env.PLAY_STATUS }}

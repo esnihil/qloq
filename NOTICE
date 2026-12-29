@@ -1,0 +1,30 @@
+Qloq
+Copyright (C) 2026 esnihil
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+---
+
+Upstream Attribution & Modification Notice:
+
+Qloq is a modified derivative work based on RikkaHub
+(https://github.com/re-ovo/rikkahub), Copyright (C) re-ovo and contributors,
+licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+Modified by esnihil in 2026 for Qloq
+(https://github.com/esnihil/qloq), including:
+- Visual redesign, monochrome OLED Material 3 Expressive theming, typography, and branding
+- Application ID, package namespaces, storage identifiers, and OAuth metadata updates
+- Dedicated in-app Open-Source Licenses & Credits screen with upstream and third-party attribution
+- Repository documentation, issue templates, and CI workflow updates for Qloq releases

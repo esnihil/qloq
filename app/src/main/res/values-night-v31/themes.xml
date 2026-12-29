@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Theme.Qloq" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#FF0E0E10</item>
+    <item name="android:windowSplashScreenBackground">#FF0E0E10</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_qloq_splash</item>
+  </style>
+</resources>

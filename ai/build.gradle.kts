@@ -9,7 +9,7 @@ android {
     namespace = "io.github.esnihil.qloq.ai"
 
     buildFeatures {
-        // 请求体日志只在调试构建里打印，靠 BuildConfig.DEBUG 判断
+        // Request body logging is only enabled in debug builds via BuildConfig.DEBUG
         buildConfig = true
     }
 

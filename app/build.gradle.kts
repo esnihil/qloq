@@ -86,8 +86,8 @@ android {
             buildConfigField("String", "VERSION_CODE", "\"${android.defaultConfig.versionCode}\"")
         }
     }
-    // 按分发渠道区分：github 是 GitHub Release / 每日构建的 APK，play 是上架 Google Play 的 AAB
-    // 两个渠道共用同一个 applicationId，Play 版不能自更新，相关入口通过 BuildConfig.IS_PLAY_STORE 关闭
+    // Distribution flavors: github builds GitHub Release / nightly APKs; play builds the Google Play AAB.
+    // Both flavors share the same applicationId; self-update entries are disabled on Play via BuildConfig.IS_PLAY_STORE.
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
@@ -113,7 +113,7 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
-        // 只保留 app 自己翻译过的语言，依赖库（AndroidX、GMS 等）带的其他语言资源不打包
+        // Keep only locales translated by the app, excluding extra locales bundled by libraries (AndroidX, GMS, etc.)
         localeFilters += listOf("en", "ar", "de", "ja", "ko", "ko-rKR", "ru", "th", "zh", "zh-rTW")
     }
     packaging {
@@ -121,7 +121,7 @@ android {
             useLegacyPackaging = true
         }
         resources {
-            // BouncyCastle 的 Picnic 后量子签名查找表（约 1.2MB），JSch 用不到
+            // BouncyCastle Picnic post-quantum signature lookup tables (~1.2 MB), unused by JSch
             excludes += "org/bouncycastle/pqc/crypto/picnic/**"
         }
     }
@@ -140,13 +140,13 @@ android {
     }
 }
 
-// 两个渠道的启动路径一样，profile 合并到 src/main 共用，不按变体各存一份
+// Both flavors share the same startup path; merge the profile into src/main instead of storing it per variant
 baselineProfile {
     mergeIntoMain = true
 }
 
-// baselineprofile 插件按 release 复制出 nonMinifiedRelease 时只关掉 isMinifyEnabled，关不掉 optimization，
-// 不手动关的话生成用的包会被 R8 内联、合并类，profile 里记下的是优化后的类和方法
+// When the baselineprofile plugin clones release into nonMinifiedRelease, it disables isMinifyEnabled
+// but not optimization; disable it here so the profile does not record R8-inlined or merged classes/methods.
 androidComponents {
     finalizeDsl { extension ->
         extension.buildTypes.findByName("nonMinifiedRelease")?.optimization?.enable = false
@@ -174,8 +174,8 @@ kotlin {
     }
 }
 
-// kotlin-reflect 只由 ktor-server-core 传递引入，用到它的只有按配置加载模块、开发模式热重载等用不到的路径。
-// 它在 classpath 上时 stdlib 的 Reflection 会 Class.forName 加载 ReflectionFactoryImpl，R8 因此保留整个实现（约 0.7MB dex）
+// kotlin-reflect is pulled in transitively by ktor-server-core only for unused paths (config loading, dev reload).
+// When present, stdlib Reflection loads ReflectionFactoryImpl via Class.forName, keeping ~0.7 MB of dex under R8.
 configurations.matching { it.name.endsWith("RuntimeClasspath") }.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect")
 }
@@ -198,7 +198,7 @@ dependencies {
     implementation(libs.androidx.browser)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.termux.terminal.view) {
-        // terminal-emulator 由仓库内的 :terminal 模块提供, 不再引入上游 aar
+        // terminal-emulator is provided by the local :terminal module instead of the upstream AAR
         exclude(group = "com.termux.termux-app", module = "terminal-emulator")
     }
     implementation(libs.guava.listenablefuture)

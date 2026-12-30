@@ -13,12 +13,12 @@ spotless {
     // Format only files changed relative to origin/main
     ratchetFrom("origin/main")
 
-    // Spotless 只从 .editorconfig 读标准属性，ktlint 的风格和规则开关得写在这里
+    // Spotless only reads standard properties from .editorconfig; ktlint style and rule toggles belong here
     val ktlintVersion = libs.versions.ktlint.get()
     val ktlintConfig = mapOf(
         "ktlint_code_style" to "intellij_idea",
         "max_line_length" to 120,
-        // 以下规则和现有写法冲突较多，只会制造大量改动
+        // Disabled because these rules conflict heavily with existing code style and cause noisy diffs
         "ktlint_standard_trailing-comma-on-call-site" to "disabled",
         "ktlint_standard_trailing-comma-on-declaration-site" to "disabled",
         "ktlint_standard_function-signature" to "disabled",
@@ -29,11 +29,11 @@ spotless {
     )
     kotlin {
         target("**/*.kt")
-        // 子项目的 build 目录 Spotless 会自动排除；targetExclude 是先列出再相减，写 **/build/** 会把所有 build 目录遍历一遍。
-        // build-logic 是 included build，不在自动排除之列
+        // Subproject build directories are excluded automatically; using **/build/** forces traversing them before excluding.
+        // build-logic is an included build, so it is not excluded automatically.
         targetExclude("build-logic/build/**", "material3/material-color-utilities/**")
         ktlint(ktlintVersion).editorConfigOverride(ktlintConfig)
-        // 只用 ktlint 做格式化，命名、文件名、行宽这类没法自动修的问题不拦
+        // Use ktlint for formatting only; do not fail on non-auto-fixable lints (naming, file names, line width)
         suppressLintsFor { step = "ktlint" }
     }
     kotlinGradle {

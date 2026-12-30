@@ -36,12 +36,12 @@
     <intent>
       <action android:name="android.speech.RecognitionService" />
     </intent>
-    <!-- 用于解析屏幕使用时间里各 App 的名称(可见性受 Android 11+ 包可见性限制) -->
+    <!-- Used to resolve app names in Screen Time (subject to Android 11+ package visibility) -->
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
-    <!-- 用于识别桌面 launcher 以便在屏幕使用时间中排除 -->
+    <!-- Used to identify the home launcher so it can be excluded from Screen Time -->
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.HOME" />

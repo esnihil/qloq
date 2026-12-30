@@ -3,4 +3,10 @@
   <style name="Theme.Qloq" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">#FFFFFFFF</item>
   </style>
+
+  <style name="Theme.Qloq.Starting" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">#FFFFFFFF</item>
+    <item name="windowSplashScreenAnimatedIcon">@drawable/ic_qloq_splash</item>
+    <item name="postSplashScreenTheme">@style/Theme.Qloq</item>
+  </style>
 </resources>

@@ -32,9 +32,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -187,9 +186,11 @@ class RouteActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        splashScreen.setKeepOnScreenCondition { settingsStore.settingsFlow.value.init }
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         disableNavigationBarContrast()
-        super.onCreate(savedInstanceState)
         if (CrashHandler.hasCrashed(this)) {
             startActivity(Intent(this, SafeModeActivity::class.java))
             finish()
@@ -292,8 +293,19 @@ class RouteActivity : ComponentActivity() {
     @OptIn(ExperimentalComposeUiApi::class)
     @Composable
     fun AppRoutes() {
-        val toastState = rememberToasterState()
         val settings by settingsStore.settingsFlow.collectAsStateWithLifecycle()
+        if (settings.init) {
+            // Keep the root canvas matching the splash background until settings finish loading,
+            // so Screen.Chat (and ChatVM / ChatDrawerVM) never mounts on a fresh install.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+            )
+            return
+        }
+
+        val toastState = rememberToasterState()
         val tts = rememberCustomTtsState()
         val asr = rememberCustomAsrState()
         val eventBus = koinInject<AppEventBus>()
@@ -309,34 +321,30 @@ class RouteActivity : ComponentActivity() {
         }
         val migrationState by DatabaseMigrationTracker.state.collectAsStateWithLifecycle()
 
-        val startScreen = Screen.Chat(
-            id = if (readBooleanPreference("create_new_conversation_on_start", true)) {
-                Uuid.random().toString()
+        val initialScreen = remember {
+            if (
+                shouldShowOnboarding(
+                    isNotConfigured = settings.isNotConfigured(),
+                    hasCompletedOnboarding = settings.hasCompletedOnboarding,
+                    hasExplicitLaunchIntent = hasExplicitLaunchIntent(intent),
+                )
+            ) {
+                Screen.Onboarding
             } else {
-                readStringPreference(
-                    "lastConversationId",
-                    Uuid.random().toString()
-                ) ?: Uuid.random().toString()
-            }
-        )
-
-        val backStack = rememberNavBackStack(startScreen)
-        var onboardingGateChecked by rememberSaveable { mutableStateOf(false) }
-
-        LaunchedEffect(settings.init) {
-            // Never evaluate against transient pre-load Settings.dummy() so configured users never flash onboarding.
-            if (settings.init || onboardingGateChecked) return@LaunchedEffect
-            onboardingGateChecked = true
-            val showOnboarding = shouldShowOnboarding(
-                isNotConfigured = settings.isNotConfigured(),
-                hasCompletedOnboarding = settings.hasCompletedOnboarding,
-                hasExplicitLaunchIntent = hasExplicitLaunchIntent(intent),
-            )
-            if (showOnboarding && backStack.size == 1 && backStack.firstOrNull() is Screen.Chat) {
-                backStack.clear()
-                backStack.add(Screen.Onboarding)
+                Screen.Chat(
+                    id = if (readBooleanPreference("create_new_conversation_on_start", true)) {
+                        Uuid.random().toString()
+                    } else {
+                        readStringPreference(
+                            "lastConversationId",
+                            Uuid.random().toString()
+                        ) ?: Uuid.random().toString()
+                    }
+                )
             }
         }
+
+        val backStack = rememberNavBackStack(initialScreen)
 
         SideEffect {
             navStack = backStack

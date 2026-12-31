@@ -1,5 +1,17 @@
 package io.github.esnihil.qloq.ui.components.message
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,6 +35,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,11 +43,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.datetime.toJavaLocalDateTime
 import io.github.esnihil.qloq.ai.core.MessageRole
 import io.github.esnihil.qloq.ai.provider.Model
@@ -51,6 +69,7 @@ import me.rerere.hugeicons.stroke.Refresh03
 import me.rerere.hugeicons.stroke.Share04
 import me.rerere.hugeicons.stroke.StopCircle
 import me.rerere.hugeicons.stroke.TextSelection
+import me.rerere.hugeicons.stroke.Tick02
 import me.rerere.hugeicons.stroke.Translate
 import me.rerere.hugeicons.stroke.VolumeHigh
 import me.rerere.hugeicons.stroke.WebDesign01
@@ -65,6 +84,8 @@ import io.github.esnihil.qloq.utils.removeBracketedContent
 import io.github.esnihil.qloq.utils.toLocalString
 import io.github.esnihil.qloq.utils.toMessageTimeString
 import io.github.esnihil.qloq.ui.components.QloqConfirmDialog
+import io.github.esnihil.qloq.ui.components.ai.QloqSheetDragHandle
+import io.github.esnihil.qloq.ui.components.ai.QloqSheetShape
 import java.util.Locale
 
 @Composable
@@ -81,19 +102,53 @@ fun ColumnScope.ChatMessageActionButtons(
     onClearTranslation: (UIMessage) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val hapticFeedback = LocalHapticFeedback.current
     val settings = LocalSettings.current
+    val motionScheme = MaterialTheme.motionScheme
     var showTranslateDialog by remember { mutableStateOf(false) }
     var showRegenerateConfirm by remember { mutableStateOf(false) }
+    var isCopied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isCopied) {
+        if (isCopied) {
+            delay(1500.milliseconds)
+            isCopied = false
+        }
+    }
 
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        ChatMessageActionButton(
-            icon = HugeIcons.Copy01,
-            contentDescription = stringResource(R.string.copy),
-            onClick = { context.copyMessageToClipboard(message) },
-        )
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            IconButton(
+                onClick = {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                    context.copyMessageToClipboard(message)
+                    isCopied = true
+                },
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                ),
+            ) {
+                AnimatedContent(
+                    targetState = isCopied,
+                    transitionSpec = {
+                        (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.75f)) togetherWith
+                            (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.75f))
+                    },
+                    label = "copy_to_checkmark",
+                ) { copied ->
+                    Icon(
+                        imageVector = if (copied) HugeIcons.Tick02 else HugeIcons.Copy01,
+                        contentDescription = stringResource(R.string.copy),
+                        modifier = Modifier.size(ActionIconSize),
+                    )
+                }
+            }
+        }
 
         if (message.role == MessageRole.USER) {
             if (onEdit != null) {
@@ -147,6 +202,7 @@ fun ColumnScope.ChatMessageActionButtons(
                 IconToggleButton(
                     checked = isThisMessageActive,
                     onCheckedChange = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (isThisMessageActive) {
                             tts.stop()
                         } else {
@@ -171,18 +227,55 @@ fun ColumnScope.ChatMessageActionButtons(
                         checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
                 ) {
-                    if (isThisMessageBuffering) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
-                            strokeWidth = 1.75.dp,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = if (isThisMessageSpeaking) HugeIcons.StopCircle else HugeIcons.VolumeHigh,
-                            contentDescription = stringResource(R.string.tts),
-                            modifier = Modifier.size(ActionIconSize),
-                        )
+                    val ttsVisualState = when {
+                        isThisMessageBuffering -> TtsIconState.Buffering
+                        isThisMessageSpeaking -> TtsIconState.Speaking
+                        else -> TtsIconState.Idle
+                    }
+                    AnimatedContent(
+                        targetState = ttsVisualState,
+                        transitionSpec = {
+                            (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.75f)) togetherWith
+                                (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.75f))
+                        },
+                        label = "tts_icon_state",
+                    ) { ttsState ->
+                        when (ttsState) {
+                            TtsIconState.Buffering -> CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 1.75.dp,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+
+                            TtsIconState.Speaking -> {
+                                val infiniteTransition = rememberInfiniteTransition(label = "tts_speaking_pulse")
+                                val pulseScale by infiniteTransition.animateFloat(
+                                    initialValue = 0.9f,
+                                    targetValue = 1.12f,
+                                    animationSpec = infiniteRepeatable(
+                                        animation = tween(durationMillis = 700, easing = LinearEasing),
+                                        repeatMode = RepeatMode.Reverse,
+                                    ),
+                                    label = "tts_speaking_pulse_scale",
+                                )
+                                Icon(
+                                    imageVector = HugeIcons.StopCircle,
+                                    contentDescription = stringResource(R.string.tts),
+                                    modifier = Modifier
+                                        .size(ActionIconSize)
+                                        .graphicsLayer {
+                                            scaleX = pulseScale
+                                            scaleY = pulseScale
+                                        },
+                                )
+                            }
+
+                            TtsIconState.Idle -> Icon(
+                                imageVector = HugeIcons.VolumeHigh,
+                                contentDescription = stringResource(R.string.tts),
+                                modifier = Modifier.size(ActionIconSize),
+                            )
+                        }
                     }
                 }
             }
@@ -251,6 +344,12 @@ fun ColumnScope.ChatMessageActionButtons(
     )
 }
 
+private enum class TtsIconState {
+    Idle,
+    Buffering,
+    Speaking,
+}
+
 private val ActionIconSize = 18.dp
 
 // 消息下方的小号图标按钮，按下时圆形收成方角
@@ -262,10 +361,14 @@ internal fun ChatMessageActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
     // 按钮排得密，不让 48dp 的最小触控尺寸把间距撑开
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         IconButton(
-            onClick = onClick,
+            onClick = {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                onClick()
+            },
             shapes = IconButtonDefaults.shapes(),
             modifier = modifier.size(IconButtonDefaults.extraSmallContainerSize()),
             enabled = enabled,
@@ -305,6 +408,8 @@ fun ChatMessageActionsSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
+        shape = QloqSheetShape,
+        dragHandle = { QloqSheetDragHandle() },
         sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)),
     ) {
         // WebView Preview (only show if message has text content)

@@ -83,6 +83,8 @@ import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.ui.components.ui.QRCodeScannerDialog
 import io.github.esnihil.qloq.Screen
 import io.github.esnihil.qloq.data.datastore.RECOMMENDED_PROVIDERS
+import io.github.esnihil.qloq.ui.components.ai.QloqSheetDragHandle
+import io.github.esnihil.qloq.ui.components.ai.QloqSheetShape
 import io.github.esnihil.qloq.ui.components.nav.BackButton
 import io.github.esnihil.qloq.ui.components.ui.AutoAIIcon
 import io.github.esnihil.qloq.ui.components.ui.ItemAction
@@ -285,6 +287,8 @@ private fun RecommendProviderButton(
     if (showSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSheet = false },
+            shape = QloqSheetShape,
+            dragHandle = { QloqSheetDragHandle() },
             sheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
@@ -597,6 +601,8 @@ private fun AddButton(onAdd: (ProviderSetting) -> Unit) {
     if (showSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSheet = false },
+            shape = QloqSheetShape,
+            dragHandle = { QloqSheetDragHandle() },
             sheetState = rememberBottomSheetState(
                 initialValue = SheetValue.Hidden,
                 enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)

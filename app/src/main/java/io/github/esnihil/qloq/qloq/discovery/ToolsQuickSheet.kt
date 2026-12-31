@@ -1,6 +1,11 @@
 package io.github.esnihil.qloq.qloq.discovery
 
 import android.Manifest
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -238,18 +243,28 @@ fun ToolsQuickSheet(
                     ),
                     color = tokens.textPrimary,
                 )
-                Text(
-                    text = if (activeCount > 0) {
-                        stringResource(R.string.tools_quick_sheet_active_count, activeCount)
-                    } else {
-                        stringResource(R.string.tools_quick_sheet_none_active)
+                val motionScheme = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = activeCount,
+                    transitionSpec = {
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                            fadeOut(motionScheme.fastEffectsSpec())
                     },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = GeistSansFontFamily,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = tokens.textSecondary,
-                )
+                    label = "ToolsQuickSheetActiveCount",
+                ) { count ->
+                    Text(
+                        text = if (count > 0) {
+                            stringResource(R.string.tools_quick_sheet_active_count, count)
+                        } else {
+                            stringResource(R.string.tools_quick_sheet_none_active)
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = GeistSansFontFamily,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = tokens.textSecondary,
+                    )
+                }
             }
 
             // 1. Web Search
@@ -521,10 +536,15 @@ private fun QuickSheetSwitchRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val iconTint by animateColorAsState(
+                targetValue = if (checked) tokens.textPrimary else tokens.textSecondary,
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                label = "QuickSheetIconTint",
+            )
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (checked) tokens.textPrimary else tokens.textSecondary,
+                tint = iconTint,
                 modifier = Modifier.size(20.dp),
             )
             Column(
@@ -542,16 +562,21 @@ private fun QuickSheetSwitchRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!subtitle.isNullOrBlank()) {
+                    val subtitleColor by animateColorAsState(
+                        targetValue = if (subtitleIsError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            tokens.textSecondary
+                        },
+                        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                        label = "QuickSheetSubtitleColor",
+                    )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = GeistSansFontFamily,
                         ),
-                        color = if (subtitleIsError) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            tokens.textSecondary
-                        },
+                        color = subtitleColor,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

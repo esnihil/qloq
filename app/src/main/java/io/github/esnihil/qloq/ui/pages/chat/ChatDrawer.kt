@@ -1,8 +1,16 @@
 package io.github.esnihil.qloq.ui.pages.chat
 
 import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,6 +202,7 @@ fun ChatDrawerContent(
     var chatsExpanded by rememberSaveable { mutableStateOf(true) }
 
     // 矮屏（如手表、横屏手机）上顶部导航和文件夹随列表一起滚动，防止会话列表被挤没
+    val motionScheme = MaterialTheme.motionScheme
     val windowHeight = LocalWindowInfo.current.containerDpSize.height
     val scrollableHeader = windowHeight < 640.dp
 
@@ -233,7 +242,11 @@ fun ChatDrawerContent(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
 
-            AnimatedVisibility(visible = foldersExpanded) {
+            AnimatedVisibility(
+                visible = foldersExpanded,
+                enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+            ) {
                 FolderBar(
                     folders = folders,
                     selectedFolderId = selectedFolderId,
@@ -301,81 +314,89 @@ fun ChatDrawerContent(
                 }
             }
 
-            if (chatsExpanded) {
-                ConversationList(
-                    current = current,
-                    conversations = conversations,
-                    conversationJobs = conversationJobs.keys,
-                    listState = conversationListState,
-                    header = if (scrollableHeader) {
-                        {
-                            Box(modifier = Modifier.padding(horizontal = 4.dp)) {
-                                middleSectionsHeader()
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    onClick = {
-                        onCloseDrawer()
-                        if (it.id != current.id) {
-                            navigateToChatPage(navController, it.id)
-                        }
-                    },
-                    onRegenerateTitle = {
-                        vm.generateTitle(it, true)
-                    },
-                    onDelete = {
-                        scope.launch {
-                            vm.deleteConversation(it).join()
-                            conversations.refresh()
-                            if (it.id == current.id) {
-                                navigateToChatPage(navController)
-                            }
-                        }
-                    },
-                    onPin = {
-                        vm.updatePinnedStatus(it)
-                    },
-                    onMoveToAssistant = {
-                        conversationToMove = it
-                        showMoveToAssistantSheet = true
-                    },
-                    onMoveToFolder = {
-                        conversationToMoveFolder = it
-                        showMoveToFolderSheet = true
-                    },
-                    onPullToSearch = {
-                        onCloseDrawer()
-                        navController.navigate(Screen.MessageSearch)
-                    },
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .then(
-                            if (scrollableHeader) {
-                                Modifier
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(horizontal = 12.dp)
-                            } else {
-                                Modifier
-                            }
-                        ),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = chatsExpanded,
+                    enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                    exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+                    modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (scrollableHeader) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        ConversationList(
+                            current = current,
+                            conversations = conversations,
+                            conversationJobs = conversationJobs.keys,
+                            listState = conversationListState,
+                            header = if (scrollableHeader) {
+                                {
+                                    Box(modifier = Modifier.padding(horizontal = 4.dp)) {
+                                        middleSectionsHeader()
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            onClick = {
+                                onCloseDrawer()
+                                if (it.id != current.id) {
+                                    navigateToChatPage(navController, it.id)
+                                }
+                            },
+                            onRegenerateTitle = {
+                                vm.generateTitle(it, true)
+                            },
+                            onDelete = {
+                                scope.launch {
+                                    vm.deleteConversation(it).join()
+                                    conversations.refresh()
+                                    if (it.id == current.id) {
+                                        navigateToChatPage(navController)
+                                    }
+                                }
+                            },
+                            onPin = {
+                                vm.updatePinnedStatus(it)
+                            },
+                            onMoveToAssistant = {
+                                conversationToMove = it
+                                showMoveToAssistantSheet = true
+                            },
+                            onMoveToFolder = {
+                                conversationToMoveFolder = it
+                                showMoveToFolderSheet = true
+                            },
+                            onPullToSearch = {
+                                onCloseDrawer()
+                                navController.navigate(Screen.MessageSearch)
+                            },
+                        )
+                    }
+                }
+                if (!chatsExpanded && scrollableHeader) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp),
+                    ) {
                         middleSectionsHeader()
                     }
                 }
             }
 
-            if (memoryDreaming) {
+            AnimatedVisibility(
+                visible = memoryDreaming,
+                enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+            ) {
                 MemoryDreamingEntry(
                     onClick = {
                         onCloseDrawer()
@@ -679,8 +700,10 @@ private fun DrawerPrimaryNavigation(
     onChatClick: () -> Unit,
     onNavigate: (Screen) -> Unit,
 ) {
+    val motionScheme = MaterialTheme.motionScheme
     val chevronRotation by animateFloatAsState(
         targetValue = if (moreExpanded) 0f else -90f,
+        animationSpec = motionScheme.defaultSpatialSpec(),
         label = "more_chevron",
     )
 
@@ -723,7 +746,11 @@ private fun DrawerPrimaryNavigation(
             },
         )
 
-        AnimatedVisibility(visible = moreExpanded) {
+        AnimatedVisibility(
+            visible = moreExpanded,
+            enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -768,15 +795,27 @@ private fun DrawerNavRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val tokens = QloqTheme.tokens
+    val motionScheme = MaterialTheme.motionScheme
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) tokens.surfaceLayer2 else Color.Transparent,
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "drawer_nav_bg",
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (selected) tokens.textPrimary else tokens.textSecondary,
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "drawer_nav_icon_tint",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) tokens.textPrimary else tokens.textPrimary.copy(alpha = 0.88f),
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "drawer_nav_text_color",
+    )
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) {
-            tokens.surfaceLayer2
-        } else {
-            Color.Transparent
-        },
+        color = containerColor,
     ) {
         Row(
             modifier = Modifier
@@ -789,11 +828,7 @@ private fun DrawerNavRow(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
-                tint = if (selected) {
-                    tokens.textPrimary
-                } else {
-                    tokens.textSecondary
-                },
+                tint = iconTint,
             )
             Text(
                 text = label,
@@ -801,11 +836,7 @@ private fun DrawerNavRow(
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = if (selected) {
-                    tokens.textPrimary
-                } else {
-                    tokens.textPrimary.copy(alpha = 0.88f)
-                },
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -827,6 +858,7 @@ private fun CollapsibleSectionHeader(
 ) {
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 0f else -90f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "section_chevron",
     )
     Row(
@@ -909,6 +941,7 @@ private fun DrawerBottomDock(
     onSettingsClick: () -> Unit,
 ) {
     val tokens = QloqTheme.tokens
+    val motionScheme = MaterialTheme.motionScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -938,17 +971,27 @@ private fun DrawerBottomDock(
                     modifier = Modifier.size(16.dp),
                     tint = tokens.textPrimary,
                 )
-                Text(
-                    text = assistantName,
-                    fontFamily = GeistSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    color = tokens.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                AnimatedContent(
+                    targetState = assistantName,
+                    transitionSpec = {
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                            fadeOut(motionScheme.fastEffectsSpec()) using
+                            SizeTransform(clip = false)
+                    },
                     modifier = Modifier.weight(1f),
-                )
+                    label = "drawer_assistant_name",
+                ) { name ->
+                    Text(
+                        text = name,
+                        fontFamily = GeistSansFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp,
+                        color = tokens.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Icon(
                     imageVector = HugeIcons.ArrowDown01,
                     contentDescription = null,
@@ -1125,17 +1168,26 @@ private fun FolderChip(
     icon: ImageVector? = null,
 ) {
     val tokens = QloqTheme.tokens
+    val motionScheme = MaterialTheme.motionScheme
     val shape = CircleShape
-    val containerColor = if (selected) {
-        tokens.surfaceLayer3
-    } else {
-        tokens.surfaceLayer2
-    }
-    val contentColor = if (selected) {
-        tokens.textPrimary
-    } else {
-        tokens.textSecondary
-    }
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            tokens.surfaceLayer3
+        } else {
+            tokens.surfaceLayer2
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "folder_chip_container",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            tokens.textPrimary
+        } else {
+            tokens.textSecondary
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "folder_chip_content",
+    )
 
     Box(
         modifier = Modifier

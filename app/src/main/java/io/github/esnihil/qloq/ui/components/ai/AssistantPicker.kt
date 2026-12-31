@@ -1,5 +1,11 @@
 package io.github.esnihil.qloq.ui.components.ai
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -157,6 +163,7 @@ fun AssistantPickerSheet(
             )
 
             // 标签过滤器 (无边框 tonal 胶囊)
+            val motionScheme = MaterialTheme.motionScheme
             if (settings.assistantTags.isNotEmpty()) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -164,6 +171,24 @@ fun AssistantPickerSheet(
                 ) {
                     items(settings.assistantTags, key = { tag -> tag.id }) { tag ->
                         val selected = tag.id in selectedTagIds
+                        val chipContainerColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            },
+                            animationSpec = motionScheme.defaultEffectsSpec(),
+                            label = "assistant_tag_bg",
+                        )
+                        val chipContentColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            animationSpec = motionScheme.defaultEffectsSpec(),
+                            label = "assistant_tag_fg",
+                        )
                         Surface(
                             onClick = {
                                 selectedTagIds = if (selected) {
@@ -173,16 +198,8 @@ fun AssistantPickerSheet(
                                 }
                             },
                             shape = CircleShape,
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.surfaceContainerHighest
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainer
-                            },
-                            contentColor = if (selected) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            color = chipContainerColor,
+                            contentColor = chipContentColor,
                         ) {
                             Text(
                                 text = tag.name,
@@ -204,17 +221,22 @@ fun AssistantPickerSheet(
             ) {
                 items(filteredAssistants, key = { it.id }) { assistant ->
                     val checked = assistant.id == currentAssistant.id
+                    val rowContainerColor by animateColorAsState(
+                        targetValue = if (checked) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        animationSpec = motionScheme.defaultEffectsSpec(),
+                        label = "assistant_row_bg",
+                    )
                     Surface(
                         onClick = { onAssistantSelected(assistant) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .animateItem(),
                         shape = RoundedCornerShape(14.dp),
-                        color = if (checked) {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        },
+                        color = rowContainerColor,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
                         AssistantItem(
@@ -264,7 +286,12 @@ private fun AssistantItem(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (checked) {
+        val motionScheme = MaterialTheme.motionScheme
+        AnimatedVisibility(
+            visible = checked,
+            enter = fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.7f),
+            exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.7f),
+        ) {
             Icon(
                 imageVector = HugeIcons.Tick02,
                 contentDescription = null,

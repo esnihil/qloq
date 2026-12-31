@@ -72,13 +72,14 @@ internal fun BoxScope.MessageJumper(
     scope: CoroutineScope,
     state: LazyListState,
 ) {
+    val motionScheme = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = show,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .padding(bottom = 4.dp),
-        enter = fadeIn() + scaleIn(initialScale = 0.85f),
-        exit = fadeOut() + scaleOut(targetScale = 0.85f),
+        enter = fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.85f),
+        exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.85f),
     ) {
         Surface(
             onClick = {

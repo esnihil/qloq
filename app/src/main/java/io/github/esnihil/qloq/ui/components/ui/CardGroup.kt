@@ -43,9 +43,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import io.github.esnihil.qloq.ui.theme.CustomColors
 
-private val CardGroupCorner = 12.dp
-private val CardGroupItemSpacing = 6.dp
-private val CardGroupShape = RoundedCornerShape(CardGroupCorner)
+private val CardGroupOuterCorner = 16.dp
+private val CardGroupInnerCorner = 4.dp
+private val CardGroupItemSpacing = 2.dp
+private val CardGroupSingleShape = RoundedCornerShape(CardGroupOuterCorner)
+private val CardGroupFirstShape = RoundedCornerShape(
+    topStart = CardGroupOuterCorner,
+    topEnd = CardGroupOuterCorner,
+    bottomStart = CardGroupInnerCorner,
+    bottomEnd = CardGroupInnerCorner,
+)
+private val CardGroupLastShape = RoundedCornerShape(
+    topStart = CardGroupInnerCorner,
+    topEnd = CardGroupInnerCorner,
+    bottomStart = CardGroupOuterCorner,
+    bottomEnd = CardGroupOuterCorner,
+)
+private val CardGroupMiddleShape = RoundedCornerShape(CardGroupInnerCorner)
 
 private data class CardGroupItem(
     val onClick: (() -> Unit)?,
@@ -160,8 +174,13 @@ fun CardGroupScope.switchItem(
     headlineContent = headlineContent,
 )
 
-// 分组里第 index 项的形状，统一使用 12.dp 圆角
-fun cardGroupItemShape(index: Int, count: Int): Shape = CardGroupShape
+// 分组里第 index 项的形状，采用 Material 3 分段圆角
+fun cardGroupItemShape(index: Int, count: Int): Shape = when {
+    count <= 1 -> CardGroupSingleShape
+    index == 0 -> CardGroupFirstShape
+    index == count - 1 -> CardGroupLastShape
+    else -> CardGroupMiddleShape
+}
 
 // 列表项开头带圆形底色的图标
 @Composable

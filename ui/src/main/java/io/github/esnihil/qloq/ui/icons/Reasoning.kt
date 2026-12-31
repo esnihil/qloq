@@ -8,6 +8,54 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
+val ReasoningOff: ImageVector
+    get() {
+        if (_reasoningOff != null) return _reasoningOff!!
+
+        _reasoningOff = ImageVector.Builder(
+            name = "ReasoningOff",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(6.08938f, 14.9992f)
+                curveTo(5.71097f, 14.1486f, 5.5f, 13.2023f, 5.5f, 12.2051f)
+                curveTo(5.5f, 8.50154f, 8.41015f, 5.49921f, 12f, 5.49921f)
+                curveTo(15.5899f, 5.49921f, 18.5f, 8.50154f, 18.5f, 12.2051f)
+                curveTo(18.5f, 13.2023f, 18.289f, 14.1486f, 17.9106f, 14.9992f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(14.517f, 19.3056f)
+                curveTo(15.5274f, 18.9788f, 15.9326f, 18.054f, 16.0466f, 17.1238f)
+                curveTo(16.0806f, 16.8459f, 15.852f, 16.6154f, 15.572f, 16.6154f)
+                lineTo(8.47685f, 16.6156f)
+                curveTo(8.18725f, 16.6156f, 7.95467f, 16.8614f, 7.98925f, 17.1489f)
+                curveTo(8.1009f, 18.0773f, 8.3827f, 18.7555f, 9.45345f, 19.3056f)
+                moveTo(14.517f, 19.3056f)
+                curveTo(14.517f, 19.3056f, 9.62971f, 19.3056f, 9.45345f, 19.3056f)
+                moveTo(14.517f, 19.3056f)
+                curveTo(14.3955f, 21.2506f, 13.8338f, 22.0209f, 12.0068f, 21.9993f)
+                curveTo(10.0526f, 22.0354f, 9.60303f, 21.0833f, 9.45345f, 19.3056f)
+            }
+        }.build()
+
+        return _reasoningOff!!
+    }
+
+private var _reasoningOff: ImageVector? = null
+
 val ReasoningLow: ImageVector
     get() {
         if (_reasoningLow != null) return _reasoningLow!!
@@ -250,6 +298,117 @@ val ReasoningHigh: ImageVector
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Miter
             ) {
+                moveTo(20.6603f, 7.0f)
+                lineTo(19.7942f, 7.5f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(3.3397f, 7.0f)
+                lineTo(4.2058f, 7.5f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(17.0f, 3.3397f)
+                lineTo(16.5f, 4.2058f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(7.0f, 3.3397f)
+                lineTo(7.5f, 4.2058f)
+            }
+        }.build()
+
+        return _reasoningHigh!!
+    }
+
+private var _reasoningHigh: ImageVector? = null
+
+val ReasoningXHigh: ImageVector
+    get() {
+        if (_reasoningXHigh != null) return _reasoningXHigh!!
+
+        _reasoningXHigh = ImageVector.Builder(
+            name = "ReasoningXHigh",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(6.08938f, 14.9992f)
+                curveTo(5.71097f, 14.1486f, 5.5f, 13.2023f, 5.5f, 12.2051f)
+                curveTo(5.5f, 8.50154f, 8.41015f, 5.49921f, 12f, 5.49921f)
+                curveTo(15.5899f, 5.49921f, 18.5f, 8.50154f, 18.5f, 12.2051f)
+                curveTo(18.5f, 13.2023f, 18.289f, 14.1486f, 17.9106f, 14.9992f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(14.517f, 19.3056f)
+                curveTo(15.5274f, 18.9788f, 15.9326f, 18.054f, 16.0466f, 17.1238f)
+                curveTo(16.0806f, 16.8459f, 15.852f, 16.6154f, 15.572f, 16.6154f)
+                lineTo(8.47685f, 16.6156f)
+                curveTo(8.18725f, 16.6156f, 7.95467f, 16.8614f, 7.98925f, 17.1489f)
+                curveTo(8.1009f, 18.0773f, 8.3827f, 18.7555f, 9.45345f, 19.3056f)
+                moveTo(14.517f, 19.3056f)
+                curveTo(14.517f, 19.3056f, 9.62971f, 19.3056f, 9.45345f, 19.3056f)
+                moveTo(14.517f, 19.3056f)
+                curveTo(14.3955f, 21.2506f, 13.8338f, 22.0209f, 12.0068f, 21.9993f)
+                curveTo(10.0526f, 22.0354f, 9.60303f, 21.0833f, 9.45345f, 19.3056f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(12f, 1.99921f)
+                verticalLineTo(2.99921f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(22f, 11.9992f)
+                horizontalLineTo(21f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(3f, 11.9992f)
+                horizontalLineTo(2f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
                 moveTo(19.0704f, 4.92792f)
                 lineTo(18.3633f, 5.63503f)
             }
@@ -300,9 +459,156 @@ val ReasoningHigh: ImageVector
             }
         }.build()
 
-        return _reasoningHigh!!
+        return _reasoningXHigh!!
     }
 
-private var _reasoningHigh: ImageVector? = null
+private var _reasoningXHigh: ImageVector? = null
+
+val ReasoningMax: ImageVector
+    get() {
+        if (_reasoningMax != null) return _reasoningMax!!
+
+        _reasoningMax = ImageVector.Builder(
+            name = "ReasoningMax",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(6.08938f, 14.9992f)
+                curveTo(5.71097f, 14.1486f, 5.5f, 13.2023f, 5.5f, 12.2051f)
+                curveTo(5.5f, 8.50154f, 8.41015f, 5.49921f, 12f, 5.49921f)
+                curveTo(15.5899f, 5.49921f, 18.5f, 8.50154f, 18.5f, 12.2051f)
+                curveTo(18.5f, 13.2023f, 18.289f, 14.1486f, 17.9106f, 14.9992f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(14.517f, 19.3056f)
+                curveTo(15.5274f, 18.9788f, 15.9326f, 18.054f, 16.0466f, 17.1238f)
+                curveTo(16.0806f, 16.8459f, 15.852f, 16.6154f, 15.572f, 16.6154f)
+                lineTo(8.47685f, 16.6156f)
+                curveTo(8.18725f, 16.6156f, 7.95467f, 16.8614f, 7.98925f, 17.1489f)
+                curveTo(8.1009f, 18.0773f, 8.3827f, 18.7555f, 9.45345f, 19.3056f)
+                moveTo(14.517f, 19.3056f)
+                curveTo(14.517f, 19.3056f, 9.62971f, 19.3056f, 9.45345f, 19.3056f)
+                moveTo(14.517f, 19.3056f)
+                curveTo(14.3955f, 21.2506f, 13.8338f, 22.0209f, 12.0068f, 21.9993f)
+                curveTo(10.0526f, 22.0354f, 9.60303f, 21.0833f, 9.45345f, 19.3056f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(12f, 1.3f)
+                verticalLineTo(3.0f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(22.7f, 12.0f)
+                horizontalLineTo(21.0f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(3.0f, 12.0f)
+                horizontalLineTo(1.3f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(19.566f, 4.434f)
+                lineTo(18.364f, 5.636f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(5.636f, 5.636f)
+                lineTo(4.434f, 4.434f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(16.0947f, 2.1145f)
+                lineTo(15.4442f, 3.6851f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(7.9053f, 2.1145f)
+                lineTo(8.5558f, 3.6851f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(21.8855f, 7.9053f)
+                lineTo(20.3149f, 8.5558f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(2.1145f, 7.9053f)
+                lineTo(3.6851f, 8.5558f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(21.8855f, 16.0947f)
+                lineTo(20.3149f, 15.4442f)
+            }
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Miter
+            ) {
+                moveTo(2.1145f, 16.0947f)
+                lineTo(3.6851f, 15.4442f)
+            }
+        }.build()
+
+        return _reasoningMax!!
+    }
+
+private var _reasoningMax: ImageVector? = null
 
 

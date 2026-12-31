@@ -20,9 +20,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import kotlin.uuid.Uuid
 import io.github.esnihil.qloq.ai.core.MessageRole
 import io.github.esnihil.qloq.data.model.MessageNode
+import kotlin.uuid.Uuid
 
 // 置顶时用户消息最多露出这么高（从消息底部往上算），再长的话上面的部分滚到标题栏上面去
 private val AnchorPeekHeight = 120.dp
@@ -66,6 +66,10 @@ class ChatScrollAnchorState(val followReply: Boolean = false) {
      * 弹出键盘照常往上滚，让末尾露在键盘上面。
      */
     fun allowsImeScroll(delta: Int): Boolean = !scrollPending && !(pinned && delta < 0)
+
+    internal fun unpin() {
+        pinned = false
+    }
 
     fun anchorNextUserMessage(nodes: List<MessageNode>) {
         waitingForNewUserMessage = true
@@ -135,6 +139,7 @@ internal fun ChatScrollAnchorState.rememberLastNodeMinHeight(
     val lastNodeIndex by remember { derivedStateOf { currentNodes.lastIndex } }
     val peekPx = with(LocalDensity.current) { AnchorPeekHeight.roundToPx() }
     val currentPeekPx by rememberUpdatedState(peekPx)
+
     // 锚点 item 停在顶部时的滚动偏移：消息超过露出高度的部分滚到上面去
     fun anchorOffset() = (anchorMessageHeight - currentPeekPx).coerceAtLeast(0)
 
@@ -179,7 +184,14 @@ internal fun ChatScrollAnchorState.rememberLastNodeMinHeight(
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow { AnchorLayout(listState.layoutInfo, anchorIndex, lastNodeIndex, anchorOffset()) }.collect { layout ->
+        snapshotFlow {
+            AnchorLayout(
+                listState.layoutInfo,
+                anchorIndex,
+                lastNodeIndex,
+                anchorOffset()
+            )
+        }.collect { layout ->
             val (info, index, lastIndex, offset) = layout
             if (index < 0 || lastIndex < index) {
                 minHeight.intValue = 0

@@ -363,6 +363,7 @@ class RouteActivity : ComponentActivity() {
                 LocalASRState provides asr,
             ) {
                 TTSController()
+                val motionScheme = MaterialTheme.motionScheme
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -379,24 +380,37 @@ class RouteActivity : ComponentActivity() {
                         // 同一帧内连续两次返回时 NavDisplay 的返回状态还没更新，会多回调一次，不加判断会把栈弹空
                         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                         transitionSpec = {
-                            if (backStack.size == 1) fadeIn() togetherWith fadeOut()
-                            else {
-                                slideInHorizontally { it } togetherWith
-                                    slideOutHorizontally { -it / 2 } + scaleOut(targetScale = 0.7f) + fadeOut()
+                            if (backStack.size == 1) {
+                                fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                    fadeOut(motionScheme.fastEffectsSpec())
+                            } else {
+                                slideInHorizontally(motionScheme.defaultSpatialSpec()) { it } togetherWith
+                                    (slideOutHorizontally(motionScheme.defaultSpatialSpec()) { -it / 2 } +
+                                        scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.7f) +
+                                        fadeOut(motionScheme.fastEffectsSpec()))
                             }
                         },
                         popTransitionSpec = {
-                            slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() togetherWith
-                                slideOutHorizontally { it }
+                            (slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it / 2 } +
+                                scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.7f) +
+                                fadeIn(motionScheme.defaultEffectsSpec())) togetherWith
+                                slideOutHorizontally(motionScheme.defaultSpatialSpec()) { it }
                         },
                         predictivePopTransitionSpec = {
-                            slideInHorizontally { -it / 2 } + scaleIn(initialScale = 0.7f) + fadeIn() togetherWith
-                                slideOutHorizontally { it }
+                            (slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it / 2 } +
+                                scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.7f) +
+                                fadeIn(motionScheme.defaultEffectsSpec())) togetherWith
+                                slideOutHorizontally(motionScheme.defaultSpatialSpec()) { it }
                         },
                         entryProvider = entryProvider {
                             entry<Screen.Chat>(
-                                metadata = NavDisplay.transitionSpec { fadeIn() togetherWith fadeOut() }
-                                    + NavDisplay.popTransitionSpec { fadeIn() togetherWith fadeOut() }
+                                metadata = NavDisplay.transitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                } + NavDisplay.popTransitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                }
                             ) { key ->
                                 ChatPage(
                                     id = Uuid.parse(key.id),
@@ -479,9 +493,16 @@ class RouteActivity : ComponentActivity() {
 
                             // 从会话列表展开（容器变换），页面本身只做淡入淡出，避免和平移打架
                             entry<Screen.MediaCreation>(
-                                metadata = NavDisplay.transitionSpec { fadeIn() togetherWith fadeOut() }
-                                    + NavDisplay.popTransitionSpec { fadeIn() togetherWith fadeOut() }
-                                    + NavDisplay.predictivePopTransitionSpec { fadeIn() togetherWith fadeOut() }
+                                metadata = NavDisplay.transitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                } + NavDisplay.popTransitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                } + NavDisplay.predictivePopTransitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                }
                             ) { key ->
                                 MediaCreationPage(key.id)
                             }
@@ -573,8 +594,13 @@ class RouteActivity : ComponentActivity() {
                             }
 
                             entry<Screen.Onboarding>(
-                                metadata = NavDisplay.transitionSpec { fadeIn() togetherWith fadeOut() } +
-                                    NavDisplay.popTransitionSpec { fadeIn() togetherWith fadeOut() }
+                                metadata = NavDisplay.transitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                } + NavDisplay.popTransitionSpec {
+                                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                        fadeOut(motionScheme.fastEffectsSpec())
+                                }
                             ) {
                                 QloqOnboardingPage()
                             }

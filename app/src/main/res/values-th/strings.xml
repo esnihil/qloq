@@ -613,8 +613,6 @@
   <string name="setting_display_page_custom_font_not_imported">ยังไม่ได้นำเข้าฟอนต์กำหนดเอง รองรับไฟล์ .ttf, .otf และ .ttc</string>
   <string name="setting_display_page_custom_font_remove">ลบฟอนต์กำหนดเอง</string>
   <string name="setting_display_page_custom_font_title">ฟอนต์กำหนดเอง</string>
-  <string name="setting_display_page_enable_blur_effect_desc">เปิดใช้เอฟเฟกต์เบลอที่แถบป้อนแชท</string>
-  <string name="setting_display_page_enable_blur_effect_title">เปิดใช้เอฟเฟกต์เบลอ</string>
   <string name="setting_display_page_enable_latex_rendering_desc">แสดงนิพจน์ทางคณิตศาสตร์และสูตรโดยใช้ไวยากรณ์ LaTeX</string>
   <string name="setting_display_page_enable_latex_rendering_title">เปิดใช้การแสดงผล LaTeX</string>
   <string name="setting_display_page_chat_list_model_icon_desc">แสดงไอคอนโมเดลในข้อความของรายการแชทหรือไม่</string>

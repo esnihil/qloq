@@ -1,5 +1,14 @@
 package io.github.esnihil.qloq.ui.components.ai
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -23,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -34,20 +45,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import io.github.esnihil.qloq.ai.core.ReasoningLevel
 import me.rerere.hugeicons.HugeIcons
-import me.rerere.hugeicons.stroke.Idea
 import me.rerere.hugeicons.stroke.Idea01
 import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.ui.components.ToggleSurface
+import io.github.esnihil.qloq.ui.hooks.MorphPolygonShape
 import io.github.esnihil.qloq.ui.icons.ReasoningHigh
 import io.github.esnihil.qloq.ui.icons.ReasoningLow
+import io.github.esnihil.qloq.ui.icons.ReasoningMax
 import io.github.esnihil.qloq.ui.icons.ReasoningMedium
+import io.github.esnihil.qloq.ui.icons.ReasoningOff
+import io.github.esnihil.qloq.ui.icons.ReasoningXHigh
 import kotlin.math.roundToInt
 
 private val levels = ReasoningLevel.entries
 private val levelCount = levels.size
+
+private fun ReasoningLevel.polygon(): RoundedPolygon = when (this) {
+    ReasoningLevel.OFF -> MaterialShapes.Circle
+    ReasoningLevel.AUTO -> MaterialShapes.Cookie4Sided
+    ReasoningLevel.LOW -> MaterialShapes.Cookie6Sided
+    ReasoningLevel.MEDIUM -> MaterialShapes.Cookie7Sided
+    ReasoningLevel.HIGH -> MaterialShapes.Cookie9Sided
+    ReasoningLevel.XHIGH -> MaterialShapes.Cookie12Sided
+    ReasoningLevel.MAX -> MaterialShapes.Sunny
+}
+
+private fun ReasoningLevel.isHighEffort(): Boolean =
+    this == ReasoningLevel.HIGH || this == ReasoningLevel.XHIGH || this == ReasoningLevel.MAX
 
 @Composable
 fun ReasoningButton(
@@ -57,6 +88,7 @@ fun ReasoningButton(
     onUpdateReasoningLevel: (ReasoningLevel) -> Unit,
 ) {
     var showPicker by remember { mutableStateOf(false) }
+    val motionScheme = MaterialTheme.motionScheme
 
     if (showPicker) {
         ReasoningPicker(
@@ -80,7 +112,16 @@ fun ReasoningButton(
                 modifier = Modifier.size(24.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(reasoningLevel.icon(), null)
+                AnimatedContent(
+                    targetState = reasoningLevel,
+                    transitionSpec = {
+                        (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.8f)) togetherWith
+                            (fadeOut(motionScheme.defaultEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.8f))
+                    },
+                    label = "reasoning_button_icon",
+                ) { level ->
+                    Icon(level.icon(), null)
+                }
             }
             if (!onlyIcon) Text(stringResource(R.string.setting_provider_page_reasoning))
         }
@@ -93,6 +134,9 @@ fun ReasoningPicker(
     onDismissRequest: () -> Unit = {},
     onUpdateReasoningLevel: (ReasoningLevel) -> Unit,
 ) {
+    val motionScheme = MaterialTheme.motionScheme
+    val coroutineScope = rememberCoroutineScope()
+    var sliderSnapJob by remember { mutableStateOf<Job?>(null) }
     val currentIndex = levels.indexOf(reasoningLevel).coerceAtLeast(0)
     val sliderState = remember {
         SliderState(
@@ -104,10 +148,42 @@ fun ReasoningPicker(
     val interactionSource = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
     // 拖动过程中就跟随滑块预览，松手后才真正提交
-    val previewLevel = levels[sliderState.value.roundToInt().coerceIn(0, levelCount - 1)]
+    val previewIndex = sliderState.value.roundToInt().coerceIn(0, levelCount - 1)
+    val previewLevel = levels[previewIndex]
+
+    var fromPolygon by remember { mutableStateOf(previewLevel.polygon()) }
+    var toPolygon by remember { mutableStateOf(previewLevel.polygon()) }
+    val morphProgress = remember { Animatable(1f) }
+    val morph = remember(fromPolygon, toPolygon) { Morph(fromPolygon, toPolygon) }
+    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
+
+    LaunchedEffect(previewLevel) {
+        val nextPolygon = previewLevel.polygon()
+        if (nextPolygon !== toPolygon) {
+            fromPolygon = if (morphProgress.value >= 0.5f) toPolygon else fromPolygon
+            toPolygon = nextPolygon
+            morphProgress.snapTo(0f)
+            morphProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = spatialSpec,
+            )
+        }
+    }
+
+    val shapeRotation by animateFloatAsState(
+        targetValue = previewIndex * 15f,
+        animationSpec = spatialSpec,
+        label = "reasoning_badge_rotation",
+    )
+
+    val morphShape = remember(morph, morphProgress.value) {
+        MorphPolygonShape(morph, morphProgress.value)
+    }
 
     LaunchedEffect(currentIndex) {
-        sliderState.value = currentIndex.toFloat()
+        if (sliderSnapJob?.isActive != true) {
+            sliderState.value = currentIndex.toFloat()
+        }
     }
 
     LaunchedEffect(sliderState) {
@@ -146,25 +222,42 @@ fun ReasoningPicker(
             ) {
                 PickerHero(
                     icon = previewLevel.icon(),
-                    containerColor = if (previewLevel.isEnabled) {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    shape = morphShape,
+                    badgeSize = 56.dp,
+                    iconSize = 24.dp,
+                    shapeRotation = shapeRotation,
+                    containerColor = when {
+                        previewLevel.isHighEffort() -> MaterialTheme.colorScheme.onSurface
+                        previewLevel.isEnabled -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        else -> MaterialTheme.colorScheme.surfaceContainerHigh
                     },
-                    contentColor = if (previewLevel.isEnabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                    contentColor = when {
+                        previewLevel.isHighEffort() -> MaterialTheme.colorScheme.surfaceContainerLow
+                        previewLevel.isEnabled -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }
 
             Slider(
                 state = sliderState,
-                onValueChange = { sliderState.value = it },
+                onValueChange = {
+                    sliderSnapJob?.cancel()
+                    sliderState.value = it
+                },
                 onValueChangeFinished = {
                     val snappedIndex = sliderState.value.roundToInt().coerceIn(0, levelCount - 1)
-                    sliderState.value = snappedIndex.toFloat()
+                    val startValue = sliderState.value
+                    sliderSnapJob?.cancel()
+                    sliderSnapJob = coroutineScope.launch {
+                        animate(
+                            initialValue = startValue,
+                            targetValue = snappedIndex.toFloat(),
+                            animationSpec = spatialSpec,
+                        ) { value, _ ->
+                            sliderState.value = value
+                        }
+                    }
                     onUpdateReasoningLevel(levels[snappedIndex])
                 },
                 modifier = Modifier.fillMaxWidth(),
@@ -191,14 +284,14 @@ fun ReasoningPicker(
     }
 }
 
-private fun ReasoningLevel.icon(): ImageVector = when (this) {
-    ReasoningLevel.OFF -> HugeIcons.Idea
+internal fun ReasoningLevel.icon(): ImageVector = when (this) {
+    ReasoningLevel.OFF -> ReasoningOff
     ReasoningLevel.AUTO -> HugeIcons.Idea01
     ReasoningLevel.LOW -> ReasoningLow
     ReasoningLevel.MEDIUM -> ReasoningMedium
     ReasoningLevel.HIGH -> ReasoningHigh
-    ReasoningLevel.XHIGH -> ReasoningHigh
-    ReasoningLevel.MAX -> ReasoningHigh
+    ReasoningLevel.XHIGH -> ReasoningXHigh
+    ReasoningLevel.MAX -> ReasoningMax
 }
 
 @Composable

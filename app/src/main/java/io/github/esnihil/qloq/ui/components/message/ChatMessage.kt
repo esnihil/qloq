@@ -1,11 +1,16 @@
 package io.github.esnihil.qloq.ui.components.message
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -191,29 +196,55 @@ fun ChatMessage(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        val motionScheme = MaterialTheme.motionScheme
         CompositionLocalProvider(
             LocalTextStyle provides textStyle,
             LocalWorkspaceId provides assistant?.workspaceId?.toString(),
         ) {
-            MessagePartsBlock(
-                assistant = assistant,
-                role = message.role,
-                parts = message.parts,
-                annotations = message.annotations,
-                loading = loading,
-                model = model,
-                onToolApproval = onToolApproval,
-                onToolAnswer = onToolAnswer,
-                onUserMessageClick = if (message.role == MessageRole.USER) {
-                    { showUserActions = !showUserActions }
-                } else null,
-            )
+            AnimatedContent(
+                targetState = node.selectIndex,
+                transitionSpec = {
+                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                        fadeOut(motionScheme.defaultEffectsSpec())
+                },
+                label = "branch_message_content",
+            ) { selectedIndex ->
+                val branchMessage = node.messages.getOrNull(selectedIndex) ?: message
+                var lastTranslation by remember(node.id, selectedIndex) { mutableStateOf(branchMessage.translation) }
+                if (branchMessage.translation != null) {
+                    lastTranslation = branchMessage.translation
+                }
+                Column(
+                    horizontalAlignment = if (branchMessage.role == MessageRole.USER) Alignment.End else Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    MessagePartsBlock(
+                        assistant = assistant,
+                        role = branchMessage.role,
+                        parts = branchMessage.parts,
+                        annotations = branchMessage.annotations,
+                        loading = loading,
+                        model = model,
+                        onToolApproval = onToolApproval,
+                        onToolAnswer = onToolAnswer,
+                        onUserMessageClick = if (branchMessage.role == MessageRole.USER) {
+                            { showUserActions = !showUserActions }
+                        } else null,
+                    )
 
-            message.translation?.let { translation ->
-                CollapsibleTranslationText(
-                    content = translation,
-                    onClickCitation = {}
-                )
+                    AnimatedVisibility(
+                        visible = branchMessage.translation != null,
+                        enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                        exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+                    ) {
+                        lastTranslation?.let { translation ->
+                            CollapsibleTranslationText(
+                                content = translation,
+                                onClickCitation = {}
+                            )
+                        }
+                    }
+                }
             }
         }
 
@@ -222,8 +253,6 @@ fun ChatMessage(
         } else {
             message.parts.isEmptyUIMessage().not()
         }
-
-        val motionScheme = MaterialTheme.motionScheme
         if (message.role == MessageRole.USER) {
             AnimatedVisibility(
                 visible = showActions && showUserActions,
@@ -569,22 +598,28 @@ private fun MessagePartsBlock(
                     is UIMessagePart.Image -> {
                         val isImageLoading =
                             part.url.isBlank() || part.url.matches(Regex("^data:image/[^;]*;base64,\\s*$"))
-                        if (isImageLoading) {
-                            Box(
-                                modifier = Modifier
-                                    .size(72.dp)
-                                    .clip(MaterialTheme.shapes.large)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    .shimmer(isLoading = true)
-                            )
-                        } else {
-                            ZoomableAsyncImage(
-                                model = part.url,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .clip(MaterialTheme.shapes.large)
-                                    .height(72.dp)
-                            )
+                        Crossfade(
+                            targetState = isImageLoading,
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+                            label = "chat_image_loading_crossfade",
+                        ) { imageLoading ->
+                            if (imageLoading) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(72.dp)
+                                        .clip(MaterialTheme.shapes.large)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .shimmer(isLoading = true)
+                                )
+                            } else {
+                                ZoomableAsyncImage(
+                                    model = part.url,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .clip(MaterialTheme.shapes.large)
+                                        .height(72.dp)
+                                )
+                            }
                         }
                     }
 
@@ -631,8 +666,16 @@ private fun MessagePartsBlock(
     }
 
     // Annotations (always rendered at the end)
+    var lastAnnotations by remember { mutableStateOf(annotations) }
     if (annotations.isNotEmpty()) {
-        ChatMessageCitations(annotations = annotations)
+        lastAnnotations = annotations
+    }
+    AnimatedVisibility(
+        visible = annotations.isNotEmpty(),
+        enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+    ) {
+        ChatMessageCitations(annotations = if (annotations.isNotEmpty()) annotations else lastAnnotations)
     }
 }
 
@@ -746,7 +789,11 @@ private fun ChatMessageCitations(annotations: List<UIMessageAnnotation>) {
                 )
             }
         }
-        if (expand) {
+        AnimatedVisibility(
+            visible = expand,
+            enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+        ) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = trustBlue.copy(alpha = 0.12f),

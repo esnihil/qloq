@@ -1,12 +1,15 @@
 package io.github.esnihil.qloq.ui.pages.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -279,11 +282,25 @@ private fun ConversationItem(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focusManager = LocalFocusManager.current
-    val backgroundColor = if (selected) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        Color.Transparent
-    }
+    val motionScheme = MaterialTheme.motionScheme
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        } else {
+            Color.Transparent
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "conversation_item_bg",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "conversation_item_text",
+    )
     var showDropdownMenu by remember {
         mutableStateOf(false)
     }
@@ -315,18 +332,18 @@ private fun ConversationItem(
                 fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
-                },
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
 
             // 置顶图标
-            AnimatedVisibility(conversation.isPinned) {
+            AnimatedVisibility(
+                visible = conversation.isPinned,
+                enter = fadeIn(motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(motionScheme.fastEffectsSpec()),
+            ) {
                 Icon(
                     imageVector = HugeIcons.Pin,
                     contentDescription = "Pinned",
@@ -334,7 +351,11 @@ private fun ConversationItem(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            AnimatedVisibility(loading) {
+            AnimatedVisibility(
+                visible = loading,
+                enter = fadeIn(motionScheme.defaultEffectsSpec()),
+                exit = fadeOut(motionScheme.fastEffectsSpec()),
+            ) {
                 val infiniteTransition = rememberInfiniteTransition(label = "conversation_streaming_dot")
                 val dotAlpha by infiniteTransition.animateFloat(
                     initialValue = 0.35f,

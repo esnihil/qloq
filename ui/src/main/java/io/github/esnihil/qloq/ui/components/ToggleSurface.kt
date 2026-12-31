@@ -1,10 +1,12 @@
 package io.github.esnihil.qloq.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -18,8 +20,11 @@ fun ToggleSurface(
     onClick: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
-    val contentColor =
-        if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val contentColor by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "toggle_surface_content_color",
+    )
     Surface(
         onClick = onClick,
         color = Color.Transparent,

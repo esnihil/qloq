@@ -1,7 +1,6 @@
 package io.github.esnihil.qloq.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -133,13 +132,12 @@ fun QloqAppTheme(
         LocalDarkMode provides darkTheme,
         LocalExtendColors provides extendColors,
         LocalQloqTokens provides qloqTokens,
-        LocalOverscrollFactory provides null,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorSchemeConverted,
             typography = Typography,
             content = content,
-            motionScheme = MotionScheme.standard()
+            motionScheme = MotionScheme.expressive()
         )
     }
 }

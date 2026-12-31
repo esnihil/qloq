@@ -1,11 +1,15 @@
 package io.github.esnihil.qloq.ui.components.message
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -133,15 +137,25 @@ fun ChainOfThoughtScope.ChatMessageServerToolStep(tool: UIMessagePart.ServerTool
                 modifier = Modifier.size(16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (loading) {
-                    DotLoading(size = 8.dp)
-                } else {
-                    Icon(
-                        imageVector = if (failed) HugeIcons.AlertCircle else HugeIcons.Tools,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                        tint = if (failed) MaterialTheme.colorScheme.error else tokens.textPrimary,
-                    )
+                val motionScheme = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = loading,
+                    transitionSpec = {
+                        (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.75f)) togetherWith
+                            (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.75f))
+                    },
+                    label = "server_tool_loading_icon",
+                ) { isLoading ->
+                    if (isLoading) {
+                        DotLoading(size = 8.dp)
+                    } else {
+                        Icon(
+                            imageVector = if (failed) HugeIcons.AlertCircle else HugeIcons.Tools,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                            tint = if (failed) MaterialTheme.colorScheme.error else tokens.textPrimary,
+                        )
+                    }
                 }
             }
             Text(
@@ -301,15 +315,25 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                     modifier = Modifier.size(16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (loading) {
-                        DotLoading(size = 8.dp)
-                    } else {
-                        Icon(
-                            imageVector = if (failed) HugeIcons.AlertCircle else renderer.icon(context),
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = if (failed) MaterialTheme.colorScheme.error else tokens.textPrimary,
-                        )
+                    val motionScheme = MaterialTheme.motionScheme
+                    AnimatedContent(
+                        targetState = loading,
+                        transitionSpec = {
+                            (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.75f)) togetherWith
+                                (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.75f))
+                        },
+                        label = "tool_step_loading_icon",
+                    ) { isLoading ->
+                        if (isLoading) {
+                            DotLoading(size = 8.dp)
+                        } else {
+                            Icon(
+                                imageVector = if (failed) HugeIcons.AlertCircle else renderer.icon(context),
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                                tint = if (failed) MaterialTheme.colorScheme.error else tokens.textPrimary,
+                            )
+                        }
                     }
                 }
 
@@ -327,53 +351,68 @@ fun ChainOfThoughtScope.ChatMessageToolStep(
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                if (isPending && onToolApproval != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = { showDenyDialog = true },
-                            modifier = Modifier.size(28.dp),
+                val motionScheme = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = isPending && onToolApproval != null,
+                    transitionSpec = {
+                        (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.85f)) togetherWith
+                            (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.85f))
+                    },
+                    label = "tool_approval_or_chevron",
+                ) { awaitingApproval ->
+                    if (awaitingApproval && onToolApproval != null) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = HugeIcons.Cancel01,
-                                contentDescription = stringResource(R.string.chat_message_tool_deny),
-                                modifier = Modifier.size(14.dp),
-                            )
+                            FilledTonalIconButton(
+                                onClick = { showDenyDialog = true },
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    imageVector = HugeIcons.Cancel01,
+                                    contentDescription = stringResource(R.string.chat_message_tool_deny),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
+                            FilledTonalIconButton(
+                                onClick = { onToolApproval(tool.toolCallId, true, "") },
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    imageVector = HugeIcons.Tick01,
+                                    contentDescription = stringResource(R.string.chat_message_tool_approve),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                            }
                         }
-                        FilledTonalIconButton(
-                            onClick = { onToolApproval(tool.toolCallId, true, "") },
-                            modifier = Modifier.size(28.dp),
+                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            if (duration != null && duration >= 100.milliseconds) {
+                                Text(
+                                    text = duration.toString(DurationUnit.SECONDS, 1),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = GeistSansFontFamily,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = tokens.textSecondary,
+                                    modifier = Modifier.shimmer(isLoading = loading),
+                                    maxLines = 1,
+                                )
+                            }
                             Icon(
-                                imageVector = HugeIcons.Tick01,
-                                contentDescription = stringResource(R.string.chat_message_tool_approve),
-                                modifier = Modifier.size(14.dp),
+                                imageVector = HugeIcons.ArrowDown01,
+                                contentDescription = null,
+                                tint = tokens.textMuted,
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .rotate(chevronRotation),
                             )
                         }
                     }
-                } else {
-                    if (duration != null && duration >= 100.milliseconds) {
-                        Text(
-                            text = duration.toString(DurationUnit.SECONDS, 1),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = GeistSansFontFamily,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = tokens.textSecondary,
-                            modifier = Modifier.shimmer(isLoading = loading),
-                            maxLines = 1,
-                        )
-                    }
-                    Icon(
-                        imageVector = HugeIcons.ArrowDown01,
-                        contentDescription = null,
-                        tint = tokens.textMuted,
-                        modifier = Modifier
-                            .size(14.dp)
-                            .rotate(chevronRotation),
-                    )
                 }
             }
 
@@ -667,15 +706,25 @@ private fun ChainOfThoughtScope.AskUserToolStep(
         expanded = expanded,
         onExpandedChange = { expanded = it },
         icon = {
-            if (loading) {
-                DotLoading(size = 10.dp)
-            } else {
-                Icon(
-                    imageVector = HugeIcons.BubbleChatQuestion,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = stepIconTint(),
-                )
+            val motionScheme = MaterialTheme.motionScheme
+            AnimatedContent(
+                targetState = loading,
+                transitionSpec = {
+                    (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.75f)) togetherWith
+                        (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.75f))
+                },
+                label = "ask_user_loading_icon",
+            ) { isLoading ->
+                if (isLoading) {
+                    DotLoading(size = 10.dp)
+                } else {
+                    Icon(
+                        imageVector = HugeIcons.BubbleChatQuestion,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = stepIconTint(),
+                    )
+                }
             }
         },
         label = {

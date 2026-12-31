@@ -12,12 +12,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -26,8 +30,12 @@ import io.github.esnihil.qloq.ai.core.MessageRole
 import io.github.esnihil.qloq.ai.provider.Model
 import io.github.esnihil.qloq.ai.ui.UIMessage
 import io.github.esnihil.qloq.R
+import io.github.esnihil.qloq.data.datastore.findProvider
 import io.github.esnihil.qloq.data.model.Assistant
 import io.github.esnihil.qloq.data.model.Avatar
+import io.github.esnihil.qloq.ui.components.ui.AutoAIIcon
+import io.github.esnihil.qloq.ui.components.ui.resolveModelIconName
+import io.github.esnihil.qloq.ui.context.LocalSettings
 
 private val UPPERCASE_MODEL_TOKENS = setOf("gpt", "ai", "llm", "vl", "tts", "asr", "oss", "xl")
 private val PARAM_SIZE_REGEX = Regex("""^a?\d+(?:\.\d+)?[bmkt]$""")
@@ -82,20 +90,44 @@ fun ChatMessageAssistantAvatar(
 ) {
     if (message.role != MessageRole.ASSISTANT) return
 
+    val settings = LocalSettings.current
+    val displaySetting = settings.displaySetting
     val useAssistantAvatar = assistant?.useAssistantAvatar == true
     val headerLabel = when {
         useAssistantAvatar -> assistant.name.ifEmpty { stringResource(R.string.assistant_page_default_assistant) }
         model != null -> cleanModelDisplayName(model)
         else -> ""
     }
-    if (headerLabel.isBlank() && !loading) return
+    val providerName = remember(model, settings.providers) {
+        model?.findProvider(settings.providers)?.name
+    }
+    val iconName = remember(model, providerName, useAssistantAvatar, assistant?.name) {
+        when {
+            model != null -> resolveModelIconName(model = model, providerName = providerName)
+            useAssistantAvatar && assistant.name.isNotBlank() -> assistant.name
+            else -> null
+        }
+    }
+    val showIcon = displaySetting.showModelIcon && iconName != null
+    val showLabel = displaySetting.showModelName && headerLabel.isNotBlank()
+    if (!showIcon && !showLabel && !loading) return
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        if (headerLabel.isNotBlank()) {
+        if (showIcon) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                AutoAIIcon(
+                    name = iconName,
+                    modifier = Modifier.size(16.dp),
+                    color = Color.Transparent,
+                    iconPadding = 0.dp,
+                )
+            }
+        }
+        if (showLabel) {
             Text(
                 text = headerLabel,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),

@@ -27,7 +27,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalScrollCaptureInProgress
@@ -80,7 +81,7 @@ import io.github.esnihil.qloq.data.model.withConversation
 import io.github.esnihil.qloq.service.ChatError
 import io.github.esnihil.qloq.ui.components.message.ChatMessage
 import io.github.esnihil.qloq.ui.components.ui.ErrorCardsDisplay
-import io.github.esnihil.qloq.ui.hooks.ImeLazyListAutoScroller
+import io.github.esnihil.qloq.ui.hooks.rememberImeBottomLockController
 import io.github.esnihil.qloq.ui.theme.ChatFontProvider
 import io.github.esnihil.qloq.ui.theme.GeistSansFontFamily
 import io.github.esnihil.qloq.ui.theme.LocalDarkMode
@@ -309,7 +310,11 @@ private fun ChatListNormal(
     var showExportSheet by remember { mutableStateOf(false) }
 
     // 自动跟随键盘滚动
-    ImeLazyListAutoScroller(lazyListState = state, canScroll = scrollAnchor::allowsImeScroll)
+    val imeBottomLock = rememberImeBottomLockController(
+        lazyListState = state,
+        canScroll = scrollAnchor::allowsImeScroll,
+        onLockStart = scrollAnchor::unpin,
+    )
 
     // 发送后用户消息置顶，最后一条消息把下面不够一屏的部分用空白补上
     val lastNodeMinHeight = scrollAnchor.rememberLastNodeMinHeight(
@@ -530,7 +535,8 @@ private fun ChatListNormal(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .onGloballyPositioned { imeBottomLock.syncToBottomIfLocked() },
         ) {
             // 错误消息卡片
             ErrorCardsDisplay(
@@ -582,6 +588,7 @@ private fun ChatListNormal(
                 state = state,
             )
 
+            val motionScheme = MaterialTheme.motionScheme
             // Context-aware capability action cards anchored in the thumb zone above the composer on empty chats
             AnimatedVisibility(
                 visible = settings.displaySetting.showHomeActionCards &&
@@ -590,8 +597,8 @@ private fun ChatListNormal(
                     !selectionState.selecting &&
                     !captureProgress,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
+                enter = fadeIn(motionScheme.defaultEffectsSpec()) + slideInVertically(motionScheme.defaultSpatialSpec()) { it / 2 },
+                exit = fadeOut(motionScheme.fastEffectsSpec()) + slideOutVertically(motionScheme.fastSpatialSpec()) { it / 2 },
             ) {
                 CapabilityActionCardsRow(
                     onCardClick = onCapabilityCardClick,
@@ -606,8 +613,8 @@ private fun ChatListNormal(
                     !selectionState.selecting &&
                     !captureProgress,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
+                enter = fadeIn(motionScheme.defaultEffectsSpec()) + slideInVertically(motionScheme.defaultSpatialSpec()) { it / 2 },
+                exit = fadeOut(motionScheme.fastEffectsSpec()) + slideOutVertically(motionScheme.fastSpatialSpec()) { it / 2 },
             ) {
                 ChatSuggestionsRow(
                     conversation = conversation,
@@ -703,13 +710,16 @@ private fun ChatLoadingIndicator(processingStatus: String?, modifier: Modifier =
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ContainedLoadingIndicator(
+            modifier = Modifier.size(36.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            indicatorColor = MaterialTheme.colorScheme.onSurface,
         )
+        val motionScheme = MaterialTheme.motionScheme
         AnimatedVisibility(
             visible = processingStatus != null,
+            enter = fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = fadeOut(motionScheme.fastEffectsSpec()),
         ) {
             Text(
                 text = processingStatus ?: "",

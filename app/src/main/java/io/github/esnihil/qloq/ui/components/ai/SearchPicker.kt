@@ -1,6 +1,7 @@
 package io.github.esnihil.qloq.ui.components.ai
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -28,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -237,6 +239,7 @@ private fun SearchPicker(
         }
 
         // 平铺式无边框 tonal 选择块
+        val motionScheme = MaterialTheme.motionScheme
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -245,24 +248,38 @@ private fun SearchPicker(
         ) {
             modes.fastForEach { mode ->
                 val isSelected = mode == currentMode
-                val iconTint = when {
-                    isSelected && mode != SearchMode.OFF -> activeBlue
-                    isSelected -> MaterialTheme.colorScheme.onSurface
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Surface(
-                    onClick = { if (!isSelected) onUpdateSearchMode(mode) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) {
+                val iconTint by animateColorAsState(
+                    targetValue = when {
+                        isSelected && mode != SearchMode.OFF -> activeBlue
+                        isSelected -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = motionScheme.defaultEffectsSpec(),
+                    label = "search_mode_icon_tint",
+                )
+                val tileColor by animateColorAsState(
+                    targetValue = if (isSelected) {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     } else {
                         MaterialTheme.colorScheme.surfaceContainer
                     },
-                    contentColor = if (isSelected) {
+                    animationSpec = motionScheme.defaultEffectsSpec(),
+                    label = "search_mode_tile_bg",
+                )
+                val tileContentColor by animateColorAsState(
+                    targetValue = if (isSelected) {
                         MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
+                    animationSpec = motionScheme.defaultEffectsSpec(),
+                    label = "search_mode_tile_fg",
+                )
+                Surface(
+                    onClick = { if (!isSelected) onUpdateSearchMode(mode) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = tileColor,
+                    contentColor = tileContentColor,
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 60.dp)
@@ -305,8 +322,8 @@ private fun SearchPicker(
 
         AnimatedVisibility(
             visible = currentMode == SearchMode.LOCAL,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+            enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
         ) {
             TonalPickerRow(
                 onClick = onSelectProvider,

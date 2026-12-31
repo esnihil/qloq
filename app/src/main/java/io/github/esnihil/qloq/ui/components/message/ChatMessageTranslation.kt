@@ -1,10 +1,12 @@
 package io.github.esnihil.qloq.ui.components.message
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -12,6 +14,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowDown01
-import me.rerere.hugeicons.stroke.ArrowUp01
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.LanguageCircle
 import io.github.esnihil.qloq.R
@@ -146,7 +148,13 @@ fun CollapsibleTranslationText(
     onClickCitation: (String) -> Unit
 ) {
     if (content.isNotBlank()) {
+        val motionScheme = MaterialTheme.motionScheme
         var isCollapsed by remember { mutableStateOf(false) }
+        val chevronRotation by animateFloatAsState(
+            targetValue = if (isCollapsed) 0f else 180f,
+            animationSpec = motionScheme.defaultSpatialSpec(),
+            label = "translation_chevron_rotation",
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -185,11 +193,13 @@ fun CollapsibleTranslationText(
                 modifier = Modifier.size(32.dp)
             ) {
                 Icon(
-                    imageVector = if (isCollapsed) HugeIcons.ArrowDown01 else HugeIcons.ArrowUp01,
+                    imageVector = HugeIcons.ArrowDown01,
                     contentDescription = if (isCollapsed) stringResource(R.string.expand_translation) else stringResource(
                         R.string.collapse_translation
                     ),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier
+                        .size(16.dp)
+                        .graphicsLayer { rotationZ = chevronRotation },
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -198,8 +208,8 @@ fun CollapsibleTranslationText(
         // Translation content (collapsible)
         AnimatedVisibility(
             visible = !isCollapsed,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
+            enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec())
         ) {
             Card(
                 modifier = Modifier
@@ -213,48 +223,57 @@ fun CollapsibleTranslationText(
                 // Check if it's loading state
                 val isTranslating = content == stringResource(R.string.translating)
 
-                if (isTranslating) {
-                    // Show loading animation for translation
-                    Row(
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                AnimatedContent(
+                    targetState = isTranslating,
+                    transitionSpec = {
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                            fadeOut(motionScheme.fastEffectsSpec())
+                    },
+                    label = "translation_loading_content",
+                ) { translating ->
+                    if (translating) {
+                        // Show loading animation for translation
+                        Row(
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary
+                            )
 
-                        val infiniteTransition = rememberInfiniteTransition(label = "loading")
-                        val alpha by infiniteTransition.animateFloat(
-                            initialValue = 0.3f,
-                            targetValue = 1f,
-                            animationSpec = infiniteRepeatable(
-                                animation = tween(1000, easing = LinearEasing),
-                                repeatMode = RepeatMode.Reverse
-                            ),
-                            label = "alpha"
-                        )
+                            val infiniteTransition = rememberInfiniteTransition(label = "loading")
+                            val alpha by infiniteTransition.animateFloat(
+                                initialValue = 0.3f,
+                                targetValue = 1f,
+                                animationSpec = infiniteRepeatable(
+                                    animation = tween(1000, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Reverse
+                                ),
+                                label = "alpha"
+                            )
 
-                        Text(
-                            text = stringResource(R.string.translating),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.graphicsLayer(alpha = alpha)
+                            Text(
+                                text = stringResource(R.string.translating),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.graphicsLayer(alpha = alpha)
+                            )
+                        }
+                    } else {
+                        // Show normal translation content
+                        MarkdownBlock(
+                            content = content,
+                            onClickCitation = onClickCitation,
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .animateContentSize(motionScheme.defaultSpatialSpec())
                         )
                     }
-                } else {
-                    // Show normal translation content
-                    MarkdownBlock(
-                        content = content,
-                        onClickCitation = onClickCitation,
-                        modifier = Modifier
-                            .padding(12.dp)
-                            .animateContentSize()
-                    )
                 }
             }
         }

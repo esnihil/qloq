@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -228,11 +228,9 @@ fun DictationProcessingBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(14.dp),
+            LoadingIndicator(
+                modifier = Modifier.size(20.dp),
                 color = tokens.textPrimary,
-                trackColor = tokens.surfaceLayer3,
-                strokeWidth = 2.dp,
             )
             Text(
                 text = label,

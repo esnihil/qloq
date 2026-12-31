@@ -1,10 +1,21 @@
 package io.github.esnihil.qloq.ui.floating
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +30,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -44,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.DropShadowPainter
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,6 +86,7 @@ import io.github.esnihil.qloq.data.model.GenerationPhase
 import io.github.esnihil.qloq.service.ChatError
 import io.github.esnihil.qloq.ui.components.ui.AppLogo
 import io.github.esnihil.qloq.ui.components.richtext.MaterialMarkdown
+import io.github.esnihil.qloq.ui.hooks.rememberAvatarShape
 import kotlin.uuid.Uuid
 
 /** 悬浮窗展示的会话状态 */
@@ -99,25 +112,66 @@ data class FloatingChatUiState(
     val failed: Boolean get() = !generating && error != null
 }
 
+private data class FloatingBadgeSpec(
+    val icon: ImageVector,
+    val containerColor: Color,
+    val contentColor: Color,
+)
+
 /** 收起时的小图标：应用 logo，生成中轮廓不停变形，结束后在角上标出结果 */
 @Composable
 fun ChatFloatingBubble(state: FloatingChatUiState, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val motionScheme = MaterialTheme.motionScheme
+    val bubbleShape = rememberAvatarShape(loading = state.generating)
+    val bubbleRotation = if (state.generating) {
+        val infiniteTransition = rememberInfiniteTransition(label = "floating_bubble_rotation")
+        val angle by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 6000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "floating_bubble_rotation_angle",
+        )
+        angle
+    } else {
+        0f
+    }
+
+    val badgeSpec = when {
+        state.generating -> null
+        state.error != null -> FloatingBadgeSpec(HugeIcons.Alert01, colors.error, colors.onError)
+        state.pendingTools.isNotEmpty() -> FloatingBadgeSpec(HugeIcons.Wrench01, colors.error, colors.onError)
+        state.hasReply -> FloatingBadgeSpec(HugeIcons.Tick01, colors.primary, colors.onPrimary)
+        else -> null
+    }
 
     // 不用 Surface：它会吃掉触摸事件，拖动交给 FloatingX 处理
     Box(modifier = Modifier.padding(6.dp)) {
         AppLogo(
             modifier = Modifier
                 .size(52.dp)
-                .morphingDropShadow(CircleShape, BubbleShadow)
-                .clip(CircleShape)
+                .graphicsLayer { rotationZ = bubbleRotation }
+                .morphingDropShadow(bubbleShape, BubbleShadow)
+                .clip(bubbleShape)
                 .clickable(onClick = onClick)
         )
-        when {
-            state.generating -> {}
-            state.error != null -> StatusBadge(HugeIcons.Alert01, colors.error, colors.onError)
-            state.pendingTools.isNotEmpty() -> StatusBadge(HugeIcons.Wrench01, colors.error, colors.onError)
-            state.hasReply -> StatusBadge(HugeIcons.Tick01, colors.primary, colors.onPrimary)
+        AnimatedContent(
+            targetState = badgeSpec,
+            transitionSpec = {
+                (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.fastSpatialSpec(), initialScale = 0.6f))
+                    .togetherWith(
+                        fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.6f)
+                    )
+            },
+            modifier = Modifier.align(Alignment.TopEnd),
+            label = "floating_status_badge",
+        ) { badge ->
+            if (badge != null) {
+                StatusBadge(badge.icon, badge.containerColor, badge.contentColor)
+            }
         }
     }
 }
@@ -136,10 +190,9 @@ private fun Modifier.morphingDropShadow(shape: Shape, shadow: Shadow): Modifier 
 }
 
 @Composable
-private fun BoxScope.StatusBadge(icon: ImageVector, containerColor: Color, contentColor: Color) {
+private fun StatusBadge(icon: ImageVector, containerColor: Color, contentColor: Color) {
     Box(
         modifier = Modifier
-            .align(Alignment.TopEnd)
             .size(18.dp)
             .clip(CircleShape)
             .background(containerColor),
@@ -234,19 +287,11 @@ private fun PanelHeader(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.generating) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = colors.onSurface,
-                )
-            }
+            ContainedLoadingIndicator(
+                modifier = Modifier.size(40.dp),
+                containerColor = colors.surfaceContainerHighest,
+                indicatorColor = colors.onSurface,
+            )
         } else {
             Box(
                 modifier = Modifier

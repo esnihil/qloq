@@ -2,6 +2,11 @@ package io.github.esnihil.qloq.ui.pages.setting.components
 
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Tick01
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -46,7 +51,13 @@ fun PresetThemeButton(
     onClick: () -> Unit
 ) {
     val darkMode = LocalDarkMode.current
+    val motionScheme = MaterialTheme.motionScheme
     val scheme = theme.getColorScheme(darkMode)
+    val innerRadius by animateDpAsState(
+        targetValue = if (selected) 12.dp else 8.dp,
+        animationSpec = motionScheme.defaultSpatialSpec(),
+        label = "preset_theme_inner_radius",
+    )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -92,14 +103,18 @@ fun PresetThemeButton(
                 )
                 drawCircle(
                     color = scheme.primary,
-                    radius = if (selected) 12.dp.toPx() else 8.dp.toPx(),
+                    radius = innerRadius.toPx(),
                     center = Offset(
                         x = size.width / 2,
                         y = size.height / 2
                     )
                 )
             }
-            if (selected) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.6f),
+                exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.6f),
+            ) {
                 Icon(
                     HugeIcons.Tick01,
                     contentDescription = null,

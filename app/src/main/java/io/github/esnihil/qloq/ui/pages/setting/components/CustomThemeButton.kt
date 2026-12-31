@@ -1,5 +1,10 @@
 package io.github.esnihil.qloq.ui.pages.setting.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
@@ -19,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +75,13 @@ private fun CustomThemeButton(
     onClick: () -> Unit
 ) {
     val darkMode = LocalDarkMode.current
+    val motionScheme = MaterialTheme.motionScheme
     val scheme = theme.generateColorScheme(darkMode)
+    val innerRadius by animateDpAsState(
+        targetValue = if (selected) 12.dp else 8.dp,
+        animationSpec = motionScheme.defaultSpatialSpec(),
+        label = "custom_theme_inner_radius",
+    )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -102,11 +114,15 @@ private fun CustomThemeButton(
                 )
                 drawCircle(
                     color = scheme.primary,
-                    radius = if (selected) 12.dp.toPx() else 8.dp.toPx(),
+                    radius = innerRadius.toPx(),
                     center = Offset(x = size.width / 2, y = size.height / 2)
                 )
             }
-            if (selected) {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.6f),
+                exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.6f),
+            ) {
                 Icon(
                     HugeIcons.Tick01,
                     contentDescription = null,

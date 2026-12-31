@@ -91,11 +91,6 @@ fun <T> ChainOfThought(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val canCollapse = steps.size > collapsedVisibleCount
-    val visibleSteps = if (expanded || !canCollapse) {
-        steps
-    } else {
-        steps.takeLast(collapsedVisibleCount)
-    }
 
     val summary = collapsedSummary.takeIf { style == ChainOfThoughtStyle.TEXT }
 
@@ -143,13 +138,28 @@ fun <T> ChainOfThought(
             }
         }
 
+        val hiddenSteps = if (canCollapse) steps.dropLast(collapsedVisibleCount) else emptyList()
+        val pinnedSteps = if (canCollapse) steps.takeLast(collapsedVisibleCount) else steps
         when (style) {
-            ChainOfThoughtStyle.CARD -> stepList(visibleSteps)
+            ChainOfThoughtStyle.CARD -> {
+                AnimatedVisibility(
+                    visible = expanded && hiddenSteps.isNotEmpty(),
+                    enter = expandVertically(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        expandFrom = Alignment.Top,
+                    ) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                    exit = shrinkVertically(
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        shrinkTowards = Alignment.Top,
+                    ) + fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()),
+                ) {
+                    stepList(hiddenSteps)
+                }
+                stepList(pinnedSteps)
+            }
 
             // 文本样式：被折叠的步骤带展开/收起动画，始终可见的尾部步骤（如等待审批）跟在后面
             ChainOfThoughtStyle.TEXT -> {
-                val hiddenSteps = if (canCollapse) steps.dropLast(collapsedVisibleCount) else emptyList()
-                val pinnedSteps = if (canCollapse) steps.takeLast(collapsedVisibleCount) else steps
                 AnimatedVisibility(
                     visible = expanded && hiddenSteps.isNotEmpty(),
                     enter = expandVertically(
@@ -230,18 +240,23 @@ private fun ChainOfThoughtSummaryHeader(
 
 /** 文本样式的箭头：收起时朝右，展开时旋转到朝下 */
 @Composable
-private fun RotatingChevron(expanded: Boolean) {
+private fun RotatingChevron(
+    expanded: Boolean,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    size: Dp = 14.dp,
+) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "cot_chevron_rotation",
     )
     Icon(
         imageVector = HugeIcons.ArrowRight01,
         contentDescription = null,
         modifier = Modifier
-            .size(14.dp)
+            .size(size)
             .rotate(rotation),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = tint,
     )
 }
 
@@ -267,11 +282,10 @@ private fun ChainOfThoughtCollapseControl(
             modifier = Modifier.width(iconColumnWidth),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = if (expanded) HugeIcons.ArrowUp01 else HugeIcons.ArrowDown01,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
+            RotatingChevron(
+                expanded = expanded,
                 tint = MaterialTheme.colorScheme.primary,
+                size = 16.dp,
             )
         }
 

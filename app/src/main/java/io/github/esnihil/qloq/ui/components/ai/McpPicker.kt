@@ -19,7 +19,7 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -149,7 +149,7 @@ fun McpPickerButton(
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
                     ) {
-                        LinearProgressIndicator(
+                        LinearWavyProgressIndicator(
                             modifier = Modifier.fillMaxWidth(),
                             color = MaterialTheme.colorScheme.onSurface,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -273,7 +273,7 @@ internal fun McpPickerPage(
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
             ) {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.onSurface,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,

@@ -1,5 +1,11 @@
 package io.github.esnihil.qloq.ui.components.ai
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,8 +53,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -535,7 +541,14 @@ private fun ColumnScope.ModelList(
                 )
             },
             trailingIcon = {
-                if (searchKeywords.isNotEmpty()) {
+                val motionScheme = MaterialTheme.motionScheme
+                AnimatedVisibility(
+                    visible = searchKeywords.isNotEmpty(),
+                    enter = fadeIn(motionScheme.defaultEffectsSpec()) +
+                        scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.7f),
+                    exit = fadeOut(motionScheme.fastEffectsSpec()) +
+                        scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.7f),
+                ) {
                     IconButton(onClick = { searchKeywords = "" }) {
                         Icon(
                             imageVector = HugeIcons.Cancel01,
@@ -592,11 +605,19 @@ private fun ColumnScope.ModelList(
                     state = reorderableState,
                     key = "favorite:" + model.id.toString()
                 ) { isDragging ->
+                    val dragScale by animateFloatAsState(
+                        targetValue = if (isDragging) 0.96f else 1f,
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        label = "FavoriteModelDragScale",
+                    )
                     ModelItem(
                         model = model,
                         onSelect = onSelect,
                         modifier = Modifier
-                            .scale(if (isDragging) 0.96f else 1f)
+                            .graphicsLayer {
+                                scaleX = dragScale
+                                scaleY = dragScale
+                            }
                             .animateItem(),
                         providerSetting = provider,
                         select = model.id == currentModel,
@@ -664,10 +685,17 @@ private fun ColumnScope.ModelList(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    val chevronRotation by animateFloatAsState(
+                        targetValue = if (collapsed) -90f else 0f,
+                        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                        label = "ProviderHeaderChevronRotation",
+                    )
                     Icon(
-                        imageVector = if (collapsed) HugeIcons.ArrowRight01 else HugeIcons.ArrowDown01,
+                        imageVector = HugeIcons.ArrowDown01,
                         contentDescription = null,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier
+                            .size(14.dp)
+                            .graphicsLayer { rotationZ = chevronRotation },
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 

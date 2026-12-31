@@ -139,15 +139,16 @@ internal fun FilesPicker(
     BackHandler(enabled = page != FilesPickerPage.MAIN) {
         page = page.parent
     }
+    val motionScheme = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = page,
         transitionSpec = {
             if (targetState > initialState) {
-                slideInHorizontally { it } + fadeIn() togetherWith
-                    slideOutHorizontally { -it } + fadeOut()
+                (slideInHorizontally(motionScheme.defaultSpatialSpec()) { it } + fadeIn(motionScheme.defaultEffectsSpec())) togetherWith
+                    (slideOutHorizontally(motionScheme.defaultSpatialSpec()) { -it } + fadeOut(motionScheme.fastEffectsSpec()))
             } else {
-                slideInHorizontally { -it } + fadeIn() togetherWith
-                    slideOutHorizontally { it } + fadeOut()
+                (slideInHorizontally(motionScheme.defaultSpatialSpec()) { -it } + fadeIn(motionScheme.defaultEffectsSpec())) togetherWith
+                    (slideOutHorizontally(motionScheme.defaultSpatialSpec()) { it } + fadeOut(motionScheme.fastEffectsSpec()))
             }
         },
         label = "FilesPickerPage"

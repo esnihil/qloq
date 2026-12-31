@@ -229,22 +229,32 @@ fun ChainOfThoughtScope.ChatMessageReasoningStep(
             )
         },
         label = {
-            if (showThinkingTitle) {
-                ReasoningTitle(
-                    title = thinkingTitle!!,
-                    style = stepLabelTextStyle.copy(fontFamily = chatFontFamily),
-                    color = stepLabelColor(),
-                )
-            } else {
-                Text(
-                    text = stringResource(
-                        R.string.deep_thinking_seconds,
-                        state.duration.toDouble(DurationUnit.SECONDS).toFloat()
-                    ),
-                    style = stepLabelTextStyle.copy(fontFamily = chatFontFamily),
-                    color = stepLabelColor(),
-                    modifier = Modifier.shimmer(isLoading = loading),
-                )
+            val motionScheme = MaterialTheme.motionScheme
+            AnimatedContent(
+                targetState = showThinkingTitle,
+                transitionSpec = {
+                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                        fadeOut(motionScheme.fastEffectsSpec())
+                },
+                label = "reasoning_label_mode",
+            ) { showTitle ->
+                if (showTitle) {
+                    ReasoningTitle(
+                        title = thinkingTitle!!,
+                        style = stepLabelTextStyle.copy(fontFamily = chatFontFamily),
+                        color = stepLabelColor(),
+                    )
+                } else {
+                    Text(
+                        text = stringResource(
+                            R.string.deep_thinking_seconds,
+                            state.duration.toDouble(DurationUnit.SECONDS).toFloat()
+                        ),
+                        style = stepLabelTextStyle.copy(fontFamily = chatFontFamily),
+                        color = stepLabelColor(),
+                        modifier = Modifier.shimmer(isLoading = loading),
+                    )
+                }
             }
         },
         extra = {
@@ -275,11 +285,14 @@ fun ChainOfThoughtScope.ChatMessageReasoningStep(
 
 @Composable
 private fun ReasoningTitle(title: String, style: TextStyle, color: Color) {
+    val motionScheme = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = title,
         transitionSpec = {
-            (slideInVertically { height -> height } + fadeIn()).togetherWith(
-                slideOutVertically { height -> -height } + fadeOut()
+            (slideInVertically(animationSpec = motionScheme.defaultSpatialSpec()) { height -> height } +
+                fadeIn(animationSpec = motionScheme.defaultEffectsSpec())).togetherWith(
+                slideOutVertically(animationSpec = motionScheme.defaultSpatialSpec()) { height -> -height } +
+                    fadeOut(animationSpec = motionScheme.defaultEffectsSpec())
             )
         }
     ) {

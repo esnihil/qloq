@@ -3,7 +3,6 @@ package io.github.esnihil.qloq.ui.components.ai
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -34,11 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -144,36 +144,47 @@ internal fun PickerHero(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier,
     shape: Shape = CircleShape,
+    badgeSize: Dp = 48.dp,
+    iconSize: Dp = 22.dp,
+    shapeRotation: Float = 0f,
 ) {
+    val motionScheme = MaterialTheme.motionScheme
     val animatedContainerColor by animateColorAsState(
         targetValue = containerColor,
-        animationSpec = tween(180),
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "picker_hero_container",
     )
     val animatedContentColor by animateColorAsState(
         targetValue = contentColor,
-        animationSpec = tween(180),
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "picker_hero_content",
     )
 
-    Surface(
-        modifier = modifier.size(48.dp),
-        shape = shape,
-        color = animatedContainerColor,
+    Box(
+        modifier = modifier.size(badgeSize),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            AnimatedContent(
-                targetState = icon,
-                transitionSpec = {
-                    (fadeIn(tween(150)) + scaleIn(tween(150), initialScale = 0.85f)) togetherWith
-                        (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.85f))
-                },
-            ) { currentIcon ->
-                Icon(
-                    imageVector = currentIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = animatedContentColor,
-                )
-            }
+        Surface(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { rotationZ = shapeRotation },
+            shape = shape,
+            color = animatedContainerColor,
+        ) {}
+        AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.85f)) togetherWith
+                    (fadeOut(motionScheme.defaultEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.85f))
+            },
+            label = "picker_hero_icon",
+        ) { currentIcon ->
+            Icon(
+                imageVector = currentIcon,
+                contentDescription = null,
+                modifier = Modifier.size(iconSize),
+                tint = animatedContentColor,
+            )
         }
     }
 }
@@ -185,15 +196,17 @@ private fun <T : Comparable<T>> PickerValueLabel(
     modifier: Modifier = Modifier,
     label: @Composable (T) -> String,
 ) {
+    val motionScheme = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = value,
         modifier = modifier,
         transitionSpec = {
             val direction = if (targetState > initialState) 1 else -1
-            (slideInVertically(tween<IntOffset>(180)) { it * direction / 3 } + fadeIn(tween(150))) togetherWith
-                (slideOutVertically(tween<IntOffset>(150)) { -it * direction / 3 } + fadeOut(tween(120))) using
+            (slideInVertically(motionScheme.defaultSpatialSpec()) { it * direction / 3 } + fadeIn(motionScheme.defaultEffectsSpec())) togetherWith
+                (slideOutVertically(motionScheme.defaultSpatialSpec()) { -it * direction / 3 } + fadeOut(motionScheme.defaultEffectsSpec())) using
                 SizeTransform(clip = false)
         },
+        label = "picker_value_label",
     ) {
         Text(
             text = label(it),

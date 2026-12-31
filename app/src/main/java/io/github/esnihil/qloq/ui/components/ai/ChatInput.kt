@@ -1,11 +1,17 @@
 package io.github.esnihil.qloq.ui.components.ai
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,6 +55,7 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +63,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -98,7 +106,6 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Add01
 import me.rerere.hugeicons.stroke.ArrowDown01
 import me.rerere.hugeicons.stroke.ArrowUp02
-import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.ComputerTerminal01
 import me.rerere.hugeicons.stroke.Flash
@@ -114,6 +121,7 @@ import io.github.esnihil.qloq.qloq.discovery.ToolsQuickSheet
 import io.github.esnihil.qloq.qloq.voice.DictationActiveBar
 import io.github.esnihil.qloq.qloq.voice.DictationProcessingBar
 import io.github.esnihil.qloq.data.datastore.Settings
+import io.github.esnihil.qloq.data.datastore.findProvider
 import io.github.esnihil.qloq.data.datastore.getQuickMessagesOfAssistant
 import io.github.esnihil.qloq.data.files.FilesManager
 import io.github.esnihil.qloq.data.model.Assistant
@@ -125,7 +133,9 @@ import io.github.esnihil.qloq.ui.components.ai.completion.ChatCompletionItem
 import io.github.esnihil.qloq.ui.components.ai.completion.ChatCompletionList
 import io.github.esnihil.qloq.ui.components.ai.completion.ChatCompletionProvider
 import io.github.esnihil.qloq.ui.components.message.cleanModelDisplayName
+import io.github.esnihil.qloq.ui.components.ui.AutoAIIcon
 import io.github.esnihil.qloq.ui.components.ui.KeepScreenOn
+import io.github.esnihil.qloq.ui.components.ui.resolveModelIconName
 import io.github.esnihil.qloq.ui.components.ui.permission.PermissionManager
 import io.github.esnihil.qloq.ui.components.ui.permission.PermissionRecordAudio
 import io.github.esnihil.qloq.ui.components.ui.permission.rememberPermissionState
@@ -191,6 +201,7 @@ fun ChatInput(
     val focusManager = LocalFocusManager.current
 
     val tokens = QloqTheme.tokens
+    val motionScheme = MaterialTheme.motionScheme
     val containerShape = RoundedCornerShape(26.dp)
     val modelListState = rememberModelListState(
         modelId = chatModel?.id,
@@ -349,19 +360,33 @@ fun ChatInput(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (voiceState.phase != VoicePhase.Off) {
-                        VoiceModeRow(
-                            state = voiceState,
-                            onStop = onStopVoiceMode,
-                            onRetry = { onStartVoiceMode?.invoke() },
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
+                    AnimatedVisibility(
+                        visible = voiceState.phase != VoicePhase.Off,
+                        enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                        exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+                    ) {
+                        Column {
+                            VoiceModeRow(
+                                state = voiceState,
+                                onStop = onStopVoiceMode,
+                                onRetry = { onStartVoiceMode?.invoke() },
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
                     }
-                    if (state.messageContent.isNotEmpty()) {
+                    AnimatedVisibility(
+                        visible = state.messageContent.isNotEmpty(),
+                        enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                        exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+                    ) {
                         MediaFileInputRow(state = state)
                     }
 
-                    if (smartDictationState.undo != null) {
+                    AnimatedVisibility(
+                        visible = smartDictationState.undo != null,
+                        enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+                        exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+                    ) {
                         SmartDictationUndoBanner(
                             onUseRaw = onApplyDictationUndo,
                             onDismiss = onDismissDictationUndo,
@@ -392,7 +417,9 @@ fun ChatInput(
                     AnimatedContent(
                         targetState = actionBarMode,
                         transitionSpec = {
-                            fadeIn() togetherWith fadeOut()
+                            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                                fadeOut(motionScheme.fastEffectsSpec()) using
+                                SizeTransform(clip = false)
                         },
                         label = "ComposerActionRowMode",
                     ) { mode ->
@@ -456,8 +483,12 @@ fun ChatInput(
                                         }
 
                                         // Borderless inline Model Switcher
+                                        val chatModelProviderName = remember(chatModel, settings.providers) {
+                                            chatModel?.findProvider(settings.providers)?.name
+                                        }
                                         CompactModelPill(
                                             model = chatModel,
+                                            providerName = chatModelProviderName,
                                             onClick = { modelListState.open() },
                                         )
 
@@ -470,11 +501,24 @@ fun ChatInput(
                                         // Compact borderless Reasoning toggle
                                         if (chatModel?.abilities?.contains(ModelAbility.REASONING) == true) {
                                             val reasoningEnabled = assistant.reasoningLevel.isEnabled
-                                            val reasoningTint = if (reasoningEnabled) {
-                                                tokens.textPrimary
-                                            } else {
-                                                tokens.textSecondary
-                                            }
+                                            val reasoningTint by animateColorAsState(
+                                                targetValue = if (reasoningEnabled) {
+                                                    tokens.textPrimary
+                                                } else {
+                                                    tokens.textSecondary
+                                                },
+                                                animationSpec = motionScheme.defaultEffectsSpec(),
+                                                label = "ReasoningIconTint",
+                                            )
+                                            val reasoningBg by animateColorAsState(
+                                                targetValue = if (reasoningEnabled) {
+                                                    tokens.surfaceLayer3
+                                                } else {
+                                                    Color.Transparent
+                                                },
+                                                animationSpec = motionScheme.defaultEffectsSpec(),
+                                                label = "ReasoningBgColor",
+                                            )
                                             Box(
                                                 modifier = Modifier
                                                     .size(44.dp)
@@ -486,21 +530,26 @@ fun ChatInput(
                                                     modifier = Modifier
                                                         .size(32.dp)
                                                         .background(
-                                                            color = if (reasoningEnabled) {
-                                                                tokens.surfaceLayer3
-                                                            } else {
-                                                                Color.Transparent
-                                                            },
+                                                            color = reasoningBg,
                                                             shape = CircleShape,
                                                         ),
                                                     contentAlignment = Alignment.Center,
                                                 ) {
-                                                    Icon(
-                                                        imageVector = HugeIcons.Brain02,
-                                                        contentDescription = stringResource(R.string.setting_provider_page_reasoning),
-                                                        tint = reasoningTint,
-                                                        modifier = Modifier.size(19.dp),
-                                                    )
+                                                    AnimatedContent(
+                                                        targetState = assistant.reasoningLevel,
+                                                        transitionSpec = {
+                                                            (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.8f)) togetherWith
+                                                                (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.8f))
+                                                        },
+                                                        label = "ReasoningDynamicLightbulb",
+                                                    ) { level ->
+                                                        Icon(
+                                                            imageVector = level.icon(),
+                                                            contentDescription = stringResource(R.string.setting_provider_page_reasoning),
+                                                            tint = reasoningTint,
+                                                            modifier = Modifier.size(19.dp),
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -647,6 +696,7 @@ private fun ToolsPillButton(
     modifier: Modifier = Modifier,
 ) {
     val tokens = QloqTheme.tokens
+    val motionScheme = MaterialTheme.motionScheme
     val cd = if (activeToolCount > 0) {
         stringResource(R.string.tools_pill_cd_count, activeToolCount)
     } else {
@@ -655,52 +705,72 @@ private fun ToolsPillButton(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+            .animateContentSize(motionScheme.defaultSpatialSpec())
             .clip(CircleShape)
             .clickable(onClick = onClick)
             .semantics { contentDescription = cd },
         contentAlignment = Alignment.Center,
     ) {
-        if (activeToolCount > 0) {
-            Surface(
-                shape = CircleShape,
-                color = tokens.surfaceLayer3,
-                tonalElevation = 0.dp,
-                modifier = Modifier.height(36.dp),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+        AnimatedContent(
+            targetState = activeToolCount > 0,
+            transitionSpec = {
+                (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.85f)) togetherWith
+                    (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.85f)) using
+                    SizeTransform(clip = false)
+            },
+            label = "ToolsPillBadgeState",
+        ) { hasTools ->
+            if (hasTools) {
+                Surface(
+                    shape = CircleShape,
+                    color = tokens.surfaceLayer3,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = HugeIcons.Flash,
+                            contentDescription = null,
+                            tint = tokens.textPrimary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        AnimatedContent(
+                            targetState = activeToolCount,
+                            transitionSpec = {
+                                (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.fastSpatialSpec(), initialScale = 0.7f)) togetherWith
+                                    (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.7f))
+                            },
+                            label = "ToolsPillCount",
+                        ) { count ->
+                            Text(
+                                text = count.toString(),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = GeistSansFontFamily,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = tokens.textPrimary,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier.size(36.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = HugeIcons.Flash,
                         contentDescription = null,
-                        tint = tokens.textPrimary,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Text(
-                        text = activeToolCount.toString(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = GeistSansFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = tokens.textPrimary,
-                        maxLines = 1,
+                        tint = tokens.textSecondary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-            }
-        } else {
-            Box(
-                modifier = Modifier.size(36.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = HugeIcons.Flash,
-                    contentDescription = null,
-                    tint = tokens.textSecondary,
-                    modifier = Modifier.size(18.dp),
-                )
             }
         }
     }
@@ -709,6 +779,7 @@ private fun ToolsPillButton(
 @Composable
 private fun CompactModelPill(
     model: Model?,
+    providerName: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -722,14 +793,28 @@ private fun CompactModelPill(
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(
-            imageVector = HugeIcons.Sparkles,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp),
-        )
+        if (model != null) {
+            val iconName = remember(model, providerName) {
+                resolveModelIconName(model = model, providerName = providerName)
+            }
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                AutoAIIcon(
+                    name = iconName,
+                    modifier = Modifier.size(18.dp),
+                    color = Color.Transparent,
+                    iconPadding = 0.dp,
+                )
+            }
+        } else {
+            Icon(
+                imageVector = HugeIcons.Sparkles,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(
@@ -769,22 +854,36 @@ private fun SendOrMicButton(
     modifier: Modifier = Modifier,
 ) {
     val tokens = QloqTheme.tokens
+    val motionScheme = MaterialTheme.motionScheme
     val hapticFeedback = LocalHapticFeedback.current
     val action = when {
         loading && empty -> ComposerPrimaryAction.Stop
         showMic -> ComposerPrimaryAction.Mic
         else -> ComposerPrimaryAction.Send
     }
-    val containerColor = when (action) {
-        ComposerPrimaryAction.Stop -> tokens.activeAccent
-        ComposerPrimaryAction.Mic -> tokens.surfaceLayer3
-        ComposerPrimaryAction.Send -> if (empty) tokens.surfaceLayer3 else tokens.activeAccent
-    }
-    val contentColor = when (action) {
-        ComposerPrimaryAction.Stop -> tokens.onActiveAccent
-        ComposerPrimaryAction.Mic -> tokens.textPrimary
-        ComposerPrimaryAction.Send -> if (empty) tokens.textMuted else tokens.onActiveAccent
-    }
+    val containerColor by animateColorAsState(
+        targetValue = when (action) {
+            ComposerPrimaryAction.Stop -> tokens.activeAccent
+            ComposerPrimaryAction.Mic -> tokens.surfaceLayer3
+            ComposerPrimaryAction.Send -> if (empty) tokens.surfaceLayer3 else tokens.activeAccent
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "SendMicStopContainerColor",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when (action) {
+            ComposerPrimaryAction.Stop -> tokens.onActiveAccent
+            ComposerPrimaryAction.Mic -> tokens.textPrimary
+            ComposerPrimaryAction.Send -> if (empty) tokens.textMuted else tokens.onActiveAccent
+        },
+        animationSpec = motionScheme.defaultEffectsSpec(),
+        label = "SendMicStopContentColor",
+    )
+    val cornerRadius by animateDpAsState(
+        targetValue = if (action == ComposerPrimaryAction.Stop) 12.dp else 22.dp,
+        animationSpec = motionScheme.defaultSpatialSpec(),
+        label = "SendMicStopCornerRadius",
+    )
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -807,15 +906,15 @@ private fun SendOrMicButton(
     ) {
         Surface(
             modifier = Modifier.size(38.dp),
-            shape = CircleShape,
+            shape = RoundedCornerShape(cornerRadius),
             color = containerColor,
         ) {
             Box(contentAlignment = Alignment.Center) {
                 AnimatedContent(
                     targetState = action,
                     transitionSpec = {
-                        (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
-                            (fadeOut() + scaleOut(targetScale = 0.8f))
+                        (fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.defaultSpatialSpec(), initialScale = 0.8f)) togetherWith
+                            (fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.defaultSpatialSpec(), targetScale = 0.8f))
                     },
                     label = "SendMicStopMorph",
                 ) { current ->
@@ -901,6 +1000,7 @@ private fun TextInputRow(
     onSendMessage: () -> Unit,
 ) {
     val settings = LocalSettings.current
+    val motionScheme = MaterialTheme.motionScheme
     val filesManager: FilesManager = koinInject()
     val quickMessages = remember(settings.quickMessages, assistant.quickMessageIds) {
         settings.getQuickMessagesOfAssistant(assistant)
@@ -912,7 +1012,11 @@ private fun TextInputRow(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (state.isEditing()) {
+        AnimatedVisibility(
+            visible = state.isEditing(),
+            enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+        ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1019,14 +1123,25 @@ private fun TextInputRow(
             }
         }
 
-        completionList?.takeIf { it.items.isNotEmpty() }?.let { list ->
-            CompletionPopup(
-                completionList = list,
-                onItemClick = { item ->
-                    state.applyCompletion(list.replacementRange, item)
-                    completionList = null
-                },
-            )
+        var lastCompletionList by remember { mutableStateOf<ChatCompletionList?>(null) }
+        val activeCompletion = completionList?.takeIf { it.items.isNotEmpty() }
+        if (activeCompletion != null) {
+            lastCompletionList = activeCompletion
+        }
+        AnimatedVisibility(
+            visible = activeCompletion != null,
+            enter = expandVertically(motionScheme.defaultSpatialSpec()) + fadeIn(motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(motionScheme.defaultSpatialSpec()) + fadeOut(motionScheme.fastEffectsSpec()),
+        ) {
+            lastCompletionList?.let { list ->
+                CompletionPopup(
+                    completionList = list,
+                    onItemClick = { item ->
+                        state.applyCompletion(list.replacementRange, item)
+                        completionList = null
+                    },
+                )
+            }
         }
 
         val inputStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -1098,7 +1213,11 @@ private fun TextInputRow(
                 },
             )
 
-            if (isFocused) {
+            AnimatedVisibility(
+                visible = isFocused,
+                enter = fadeIn(motionScheme.defaultEffectsSpec()) + scaleIn(motionScheme.fastSpatialSpec(), initialScale = 0.7f),
+                exit = fadeOut(motionScheme.fastEffectsSpec()) + scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.7f),
+            ) {
                 IconButton(
                     onClick = { isFullScreen = !isFullScreen },
                     modifier = Modifier.size(36.dp),

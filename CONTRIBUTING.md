@@ -40,7 +40,7 @@ Run the relevant checks locally before submitting a pull request:
 ./gradlew spotlessCheck
 ```
 
-If you modify `:ai` protocol, provider, or agent code, also run `./gradlew :ai:test`. You can run `./gradlew spotlessApply` to auto-format Kotlin files changed relative to `origin/master`.
+If you modify `:ai` protocol, provider, or agent code, also run `./gradlew :ai:test`. You can run `./gradlew spotlessApply` to auto-format Kotlin files changed relative to `origin/main`.
 
 ## Licensing & Attribution (AGPL-3.0)
 

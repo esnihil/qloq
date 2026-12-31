@@ -133,9 +133,12 @@ interface SmartDictationLlmClient {
     ): String
 }
 
-class AndroidDirectAudioCapture(context: Context) : DirectAudioCapture {
+class AndroidDirectAudioCapture(
+    context: Context,
+    scope: CoroutineScope? = null,
+) : DirectAudioCapture {
     private val appContext = context.applicationContext
-    private val recorder = PcmAudioRecorder(appContext)
+    private val recorder = PcmAudioRecorder(appContext, scope = scope)
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
         .setAudioAttributes(
@@ -183,7 +186,11 @@ class AndroidDirectAudioCapture(context: Context) : DirectAudioCapture {
     }
 
     override fun release() {
-        cancel()
+        try {
+            recorder.release()
+        } finally {
+            audioManager.abandonAudioFocusRequest(audioFocusRequest)
+        }
     }
 }
 

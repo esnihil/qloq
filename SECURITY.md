@@ -6,7 +6,7 @@ Security fixes are provided for the latest release line:
 
 | Version | Supported |
 | :--- | :--- |
-| `v1.0.x` | Yes |
+| `v1.1.x` | Yes |
 | Older / unreleased snapshots | No |
 
 ## Reporting a Vulnerability
@@ -19,7 +19,7 @@ Submit a private report via GitHub Security Advisories:
 
 Include as much detail as possible to help reproduce and assess the issue:
 
-- Affected version (e.g., `v1.0.0`), build flavor (`github` or `play`), and Android version
+- Affected version (e.g., `v1.1.0`), build flavor (`github` or `play`), and Android version
 - Steps to reproduce or proof-of-concept
 - Potential impact and any suggested mitigation
 
@@ -33,6 +33,10 @@ Security reports are especially welcome for:
 - **MCP / tool execution** (command injection, unintended network or file access)
 
 Third-party vulnerabilities in upstream libraries or user-configured AI/MCP servers should also be reported to their respective maintainers.
+
+## Network Security Design Note
+
+Qloq's `network_security_config.xml` intentionally permits cleartext HTTP and trusts user-installed CA certificates in addition to system CAs. This is required to support local/LAN LLM servers (such as Ollama, LM Studio, and vLLM), self-hosted WebDAV/MCP endpoints, private CA-signed services, and local proxies. It is never used for remote telemetry; all remote connections go exclusively to user-configured endpoints.
 
 ## Response Timeline
 

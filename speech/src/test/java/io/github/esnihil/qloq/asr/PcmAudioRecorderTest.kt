@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -149,6 +150,51 @@ class PcmAudioRecorderTest {
         assertNotNull(wav)
         assertEquals(44 + 32_000, wav!!.size)
         assertTrue(source.released.get())
+    }
+
+    @Test
+    fun `release cancels owned scope and rejects subsequent start`() {
+        val ownedScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val source = FakePcmAudioSource(chunks = listOf(ByteArray(16_000) { 5 }))
+        val recorder = PcmAudioRecorder(
+            sampleRate = 16_000,
+            maxDurationSeconds = 120,
+            scope = ownedScope,
+            hasPermission = { true },
+            audioSourceFactory = { source },
+            ownsScope = true,
+        )
+
+        assertTrue(recorder.start())
+        recorder.release()
+
+        assertTrue(source.released.get())
+        assertFalse(recorder.isRecording.value)
+        assertFalse(ownedScope.isActive)
+
+        var error: Throwable? = null
+        assertFalse(recorder.start(onError = { error = it }))
+        assertTrue(error is IllegalStateException)
+    }
+
+    @Test
+    fun `release keeps caller-supplied scope active while releasing source`() {
+        val source = FakePcmAudioSource(chunks = listOf(ByteArray(16_000) { 6 }))
+        val recorder = PcmAudioRecorder(
+            sampleRate = 16_000,
+            maxDurationSeconds = 120,
+            scope = scope,
+            hasPermission = { true },
+            audioSourceFactory = { source },
+            ownsScope = false,
+        )
+
+        assertTrue(recorder.start())
+        recorder.release()
+
+        assertTrue(source.released.get())
+        assertFalse(recorder.isRecording.value)
+        assertTrue(scope.isActive)
     }
 
     private class FakePcmAudioSource(

@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,16 +89,17 @@ class PcmAudioRecorder internal constructor(
     private val scope: CoroutineScope,
     private val hasPermission: () -> Boolean,
     private val audioSourceFactory: (sampleRate: Int) -> PcmAudioSource,
+    private val ownsScope: Boolean = false,
 ) {
     constructor(
         context: Context,
         sampleRate: Int = DEFAULT_SAMPLE_RATE,
         maxDurationSeconds: Int = DEFAULT_MAX_DURATION_SECONDS,
-        scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        scope: CoroutineScope? = null,
     ) : this(
         sampleRate = sampleRate,
         maxDurationSeconds = maxDurationSeconds,
-        scope = scope,
+        scope = scope ?: CoroutineScope(SupervisorJob() + Dispatchers.IO),
         hasPermission = {
             ContextCompat.checkSelfPermission(
                 context,
@@ -105,6 +107,7 @@ class PcmAudioRecorder internal constructor(
             ) == PackageManager.PERMISSION_GRANTED
         },
         audioSourceFactory = { rate -> AndroidPcmAudioSource(rate) },
+        ownsScope = scope == null,
     )
 
     private val bytesPerSecond: Int = sampleRate * BYTES_PER_SAMPLE
@@ -135,6 +138,10 @@ class PcmAudioRecorder internal constructor(
         onError: ((Throwable) -> Unit)? = null,
     ): Boolean {
         if (capturing.get()) return false
+        if (!scope.isActive) {
+            onError?.invoke(IllegalStateException("PcmAudioRecorder has been released"))
+            return false
+        }
         if (!hasPermission()) {
             onError?.invoke(SecurityException("Microphone permission is required"))
             return false
@@ -156,7 +163,7 @@ class PcmAudioRecorder internal constructor(
         capturing.set(true)
         _isRecording.value = true
 
-        captureJob = scope.launch {
+        captureJob = scope.launch(Dispatchers.IO) {
             var hitMaxDuration = false
             try {
                 source.startRecording()
@@ -250,6 +257,17 @@ class PcmAudioRecorder internal constructor(
         }
         _isRecording.value = false
         _amplitudes.value = emptyList()
+    }
+
+    /**
+     * Aborts capture immediately, releases the underlying [AudioRecord], discards buffered audio,
+     * and cancels the internally owned coroutine scope if one was not supplied by the caller.
+     */
+    fun release() {
+        cancel()
+        if (ownsScope) {
+            scope.cancel()
+        }
     }
 
     private fun appendPcm(data: ByteArray, length: Int): Int = synchronized(bufferLock) {

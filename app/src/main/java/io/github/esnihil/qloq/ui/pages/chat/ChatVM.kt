@@ -62,7 +62,6 @@ import io.github.esnihil.qloq.ui.hooks.readBooleanPreference
 import io.github.esnihil.qloq.ui.hooks.readStringPreference
 import io.github.esnihil.qloq.ui.hooks.writeStringPreference
 import io.github.esnihil.qloq.utils.UiState
-import io.github.esnihil.qloq.utils.UpdateChecker
 import io.github.esnihil.qloq.utils.UpdateInfo
 import io.github.esnihil.qloq.web.ApiException
 import java.util.Locale
@@ -76,7 +75,6 @@ class ChatVM(
     private val context: Application,
     private val settingsStore: SettingsStore,
     private val chatService: ChatService,
-    val updateChecker: UpdateChecker,
     private val filesManager: FilesManager,
     private val favoriteRepository: FavoriteRepository,
     private val backgroundShellManager: BackgroundShellManager,
@@ -110,7 +108,7 @@ class ChatVM(
             inputState.setMessageText(text)
             inputState.usedVoiceDictation = usedVoice
         },
-        directAudioCapture = AndroidDirectAudioCapture(context),
+        directAudioCapture = AndroidDirectAudioCapture(context, scope = viewModelScope),
         llmClient = ProviderSmartDictationLlmClient(providerManager, usageRecorder),
         resolveString = context::getString,
         getUsedVoiceDictation = { inputState.usedVoiceDictation },

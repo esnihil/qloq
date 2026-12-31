@@ -79,7 +79,8 @@ Qloq is **BYOK (Bring Your Own Key)** and **local-first**:
 - Requests go directly from your device to the AI, search, WebDAV, SSH, or MCP endpoints you configure.
 - **Zero analytics or trackers** and no telemetry SDKs.
 - **No remote self-update checks** or background prompts for external APKs.
-- Conversations, assistants, and settings are stored locally on your device.
+- Conversations, assistants, and settings are stored locally on your device, and local DataStore credentials, the Room database (`qloq_db`), and shared preferences are excluded from Android cloud backup and device-to-device transfer.
+- **Network security config (`network_security_config.xml`):** Cleartext HTTP traffic and user-installed CA certificates are permitted so users can connect to local/LAN LLM servers (such as Ollama, LM Studio, or vLLM), self-hosted WebDAV/MCP endpoints, private CA-signed services, and local proxies. This configuration is never used for remote telemetry.
 
 All sensitive permissions are **strictly opt-in** and tied to local features you explicitly enable:
 

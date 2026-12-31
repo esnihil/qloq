@@ -1,6 +1,5 @@
 package io.github.esnihil.qloq.di
 
-import kotlinx.serialization.json.Json
 import io.github.esnihil.qloq.AppScope
 import io.github.esnihil.qloq.data.ai.ChatRequestFactory
 import io.github.esnihil.qloq.data.ai.tools.ChatToolFactory
@@ -12,15 +11,15 @@ import io.github.esnihil.qloq.service.ChatFloatingTracker
 import io.github.esnihil.qloq.service.ChatNotificationManager
 import io.github.esnihil.qloq.service.ChatService
 import io.github.esnihil.qloq.service.MediaCreationService
+import io.github.esnihil.qloq.tts.provider.TTSManager
 import io.github.esnihil.qloq.ui.floating.ChatFloatingWindows
 import io.github.esnihil.qloq.ui.pages.extensions.workspace.WorkspaceTerminalSessionManager
 import io.github.esnihil.qloq.utils.EmojiData
 import io.github.esnihil.qloq.utils.EmojiUtils
 import io.github.esnihil.qloq.utils.JsonInstant
 import io.github.esnihil.qloq.utils.SoundEffectPlayer
-import io.github.esnihil.qloq.utils.UpdateChecker
 import io.github.esnihil.qloq.web.WebServerManager
-import io.github.esnihil.qloq.tts.provider.TTSManager
+import kotlinx.serialization.json.Json
 import org.koin.dsl.module
 
 val appModule = module {
@@ -36,13 +35,6 @@ val appModule = module {
 
     single {
         LocalTools(get(), get(), get(), get(), get(), get())
-    }
-
-    single {
-        UpdateChecker(
-            client = get(),
-            appScope = get(),
-        )
     }
 
     single {

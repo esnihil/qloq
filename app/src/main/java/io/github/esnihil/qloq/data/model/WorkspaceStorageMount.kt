@@ -3,7 +3,6 @@ package io.github.esnihil.qloq.data.model
 import android.annotation.SuppressLint
 import android.os.Environment
 import kotlinx.serialization.Serializable
-import java.nio.file.Paths
 
 /**
  * 挂载进本地工作区 Rootfs 的共享存储目录, 以 JSON 列表存在 workspaces.storage_mounts 列。
@@ -41,7 +40,7 @@ fun normalizeStorageMountPath(input: String, sharedRoot: String = sharedStorageR
     if (!trimmed.startsWith("/")) {
         throw InvalidStorageMountPathException(InvalidStorageMountPathException.Reason.NOT_ABSOLUTE, input)
     }
-    val normalized = Paths.get(trimmed).normalize().toString().trimEnd('/').ifEmpty { "/" }
+    val normalized = normalizePosixPath(trimmed)
     val resolved = SHARED_STORAGE_ALIASES.firstNotNullOfOrNull { alias ->
         when {
             normalized == alias -> sharedRoot
@@ -53,6 +52,18 @@ fun normalizeStorageMountPath(input: String, sharedRoot: String = sharedStorageR
         throw InvalidStorageMountPathException(InvalidStorageMountPathException.Reason.OUTSIDE_STORAGE, input)
     }
     return resolved
+}
+
+private fun normalizePosixPath(path: String): String {
+    val segments = ArrayDeque<String>()
+    path.split('/').forEach { segment ->
+        when (segment) {
+            "", "." -> Unit
+            ".." -> if (segments.isNotEmpty()) segments.removeLast()
+            else -> segments.addLast(segment)
+        }
+    }
+    return if (segments.isEmpty()) "/" else segments.joinToString(separator = "/", prefix = "/")
 }
 
 /** 路径不合法; 界面按 [reason] 显示本地化提示 */

@@ -1342,11 +1342,6 @@
   <string name="workspace_detail_compatibility_mode">相容模式</string>
   <string name="workspace_detail_compatibility_mode_desc">如果終端機無法啟動，請嘗試啟用此選項。這可能會降低效能。適用於新的終端機分頁和後續指令。</string>
   <string name="workspace_detail_settings_save_failed">儲存設定失敗</string>
-  <string name="setting_display_page_background_effect_title">輸入列背景效果</string>
-  <string name="setting_display_page_background_effect_desc">在聊天輸入列上啟用模糊或玻璃效果</string>
-  <string name="setting_display_page_background_effect_type">背景效果類型</string>
-  <string name="setting_display_page_background_effect_blur">模糊</string>
-  <string name="setting_display_page_background_effect_glass">玻璃</string>
   <string name="safe_mode_enter_app">進入應用程式</string>
   <string name="setting_tts_page_temperature">溫度</string>
   <string name="setting_tts_page_temperature_description">控制語音的隨機性（0.0 - 1.0，數值越高越有表現力）</string>

@@ -18,6 +18,7 @@ import io.github.esnihil.qloq.search.SearchCommonOptions
 import io.github.esnihil.qloq.search.SearchServiceOptions
 import io.github.esnihil.qloq.tts.provider.TTSProviderSetting
 import io.github.esnihil.qloq.ui.theme.CustomTheme
+import io.github.esnihil.qloq.utils.JsonInstant
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
@@ -90,6 +91,24 @@ class SettingsFieldsTest {
         val preferences = mutablePreferencesOf(SettingsStore.FAST_MODEL_REASONING_LEVEL to "REMOVED_LEVEL")
 
         assertEquals(ReasoningLevel.AUTO, preferences.toSettings().fastModelReasoningLevel)
+    }
+
+    @Test
+    fun `legacy display setting json ignores removed blur and glass keys`() {
+        val legacyJson = """
+            {
+              "userNickname": "Ada",
+              "enableBlurEffect": true,
+              "backgroundEffectType": "glass",
+              "inputBarOpacity": 0.86
+            }
+        """.trimIndent()
+
+        val decoded = JsonInstant.decodeFromString<DisplaySetting>(legacyJson)
+        assertEquals("Ada", decoded.userNickname)
+
+        val preferences = mutablePreferencesOf(SettingsStore.DISPLAY_SETTING to legacyJson)
+        assertEquals("Ada", preferences.toSettings().displaySetting.userNickname)
     }
 
     @Test

@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
 import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.data.datastore.AUTO_COMPRESS_THRESHOLD_RANGE
-import io.github.esnihil.qloq.data.datastore.BackgroundEffectType
 import io.github.esnihil.qloq.data.datastore.ChatScrollMode
 import io.github.esnihil.qloq.data.datastore.DisplaySetting
 import io.github.esnihil.qloq.ui.components.nav.BackButton
@@ -214,47 +213,6 @@ fun SettingPreferencesGeneralPage(vm: SettingVM = koinViewModel()) {
 
             item {
                 CardGroup {
-                    switchItem(
-                        checked = displaySetting.enableBlurEffect,
-                        onCheckedChange = { updateDisplaySetting(displaySetting.copy(enableBlurEffect = it)) },
-                        supportingContent = { Text(stringResource(R.string.setting_display_page_background_effect_desc)) },
-                        headlineContent = { Text(stringResource(R.string.setting_display_page_background_effect_title)) },
-                    )
-                    if (displaySetting.enableBlurEffect) {
-                        formItem(
-                            headlineContent = { Text(stringResource(R.string.setting_display_page_background_effect_type)) },
-                        ) {
-                            ConnectedChoiceButtons(
-                                options = BackgroundEffectType.entries,
-                                selected = displaySetting.backgroundEffectType,
-                                onSelect = { updateDisplaySetting(displaySetting.copy(backgroundEffectType = it)) },
-                            ) { type, selected ->
-                                ConnectedChoiceLabel(
-                                    text = when (type) {
-                                        BackgroundEffectType.BLUR -> stringResource(R.string.setting_display_page_background_effect_blur)
-                                        BackgroundEffectType.GLASS -> stringResource(R.string.setting_display_page_background_effect_glass)
-                                    },
-                                    selected = selected,
-                                )
-                            }
-                        }
-                        formItem(
-                            headlineContent = { Text("Input bar opacity") },
-                            trailingContent = {
-                                CardGroupValue("${(displaySetting.inputBarOpacity * 100).roundToInt()}%")
-                            },
-                        ) {
-                            Slider(
-                                value = displaySetting.inputBarOpacity,
-                                onValueChange = {
-                                    updateDisplaySetting(displaySetting.copy(inputBarOpacity = it))
-                                },
-                                valueRange = 0.40f..1.00f,
-                                steps = 11,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
                     switchItem(
                         checked = displaySetting.enableMessageGenerationHapticEffect,
                         onCheckedChange = {

@@ -119,11 +119,6 @@ private val CoreThirdPartyLibraries = listOf(
         license = "MIT",
     ),
     ThirdPartyLibrary(
-        name = "Haze",
-        detail = "Blur and glass visual effects for Compose",
-        license = "Apache-2.0",
-    ),
-    ThirdPartyLibrary(
         name = "JSch & Apache MINA SSHD",
         detail = "SSH and SFTP workspace connectivity",
         license = "BSD / Apache-2.0",

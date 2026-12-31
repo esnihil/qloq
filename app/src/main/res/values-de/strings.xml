@@ -1347,9 +1347,6 @@
   <string name="workspace_detail_compatibility_mode">Kompatibilitätsmodus</string>
   <string name="workspace_detail_compatibility_mode_desc">Aktiviere dies, falls das Terminal nicht startet. Dies kann die Leistung beeinträchtigen. Gilt für neue Terminal-Tabs und nachfolgende Befehle.</string>
   <string name="workspace_detail_settings_save_failed">Einstellungen konnten nicht gespeichert werden</string>
-  <string name="setting_display_page_background_effect_title">Hintergrundeffekt der Eingabeleiste</string>
-  <string name="setting_display_page_background_effect_desc">Aktiviere einen Unschärfe- oder Glaseffekt für die Chat-Eingabeleiste</string>
-  <string name="setting_display_page_background_effect_type">Art des Hintergrundeffekts</string>
   <string name="media_kind_image">Bild</string>
   <string name="media_provider_type_aliyun">Alibaba Cloud Model Studio</string>
   <string name="media_provider_type_volcengine">Volcengine Ark</string>
@@ -1360,8 +1357,6 @@
   <string name="media_creation_page_summary_audio_on">Mit Audio</string>
   <string name="media_creation_page_summary_audio_off">Ohne Audio</string>
   <string name="media_creation_page_summary_watermark_on">Mit Wasserzeichen</string>
-  <string name="setting_display_page_background_effect_blur">Unschärfe</string>
-  <string name="setting_display_page_background_effect_glass">Glas</string>
   <string name="skills_page_search_placeholder">Skills suchen</string>
   <string name="skills_page_search_no_result">Keine passenden Skills</string>
   <string name="assistant_page_local_tools_chart_display_title">Diagrammanzeige</string>

@@ -50,8 +50,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.esnihil.qloq.ui.components.QloqConfirmDialog
 import io.github.esnihil.qloq.ui.toast.ToastType
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import io.github.esnihil.qloq.ai.provider.Model
@@ -66,7 +64,6 @@ import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.Screen
 import io.github.esnihil.qloq.data.ai.tools.local.LocalToolOption
 import io.github.esnihil.qloq.data.datastore.ChatScrollMode
-import io.github.esnihil.qloq.data.datastore.DisplaySetting
 import io.github.esnihil.qloq.data.datastore.Settings
 import io.github.esnihil.qloq.data.datastore.findProvider
 import io.github.esnihil.qloq.data.datastore.getSelectedASRProvider
@@ -290,7 +287,6 @@ private fun ChatPageContent(
     val selectionState = rememberChatSelectionState()
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showTranslateOrScanSheet by remember { mutableStateOf(false) }
-    val hazeState = rememberHazeState()
     var showFilesSheet by remember { mutableStateOf(false) }
     val attachmentPickerActions = rememberChatAttachmentPickerActions(
         inputState = inputState,
@@ -382,21 +378,10 @@ private fun ChatPageContent(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
     ) {
-        // Dedicated opaque background haze source at zIndex = 0f so chatEdgeBlur and
-        // chatInputHaze always have an opaque backdrop layer even without custom wallpaper.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(state = hazeState, zIndex = 0f)
-                .background(MaterialTheme.colorScheme.background),
-        ) {
-            AssistantBackground(setting = setting, modifier = Modifier.fillMaxSize())
-        }
+        AssistantBackground(setting = setting, modifier = Modifier.fillMaxSize())
         Scaffold(
             topBar = {
                 TopBar(
-                    hazeState = hazeState,
-                    displaySetting = setting.displaySetting,
                     conversation = conversation,
                     bigScreen = bigScreen,
                     onOpenDrawer = onOpenDrawer,
@@ -461,7 +446,6 @@ private fun ChatPageContent(
                     settings = setting,
                     assistant = assistant,
                     chatModel = currentChatModel,
-                    hazeState = hazeState,
                     completionProviders = completionProviders,
                     onCancelClick = {
                         vm.stopGeneration()
@@ -527,7 +511,6 @@ private fun ChatPageContent(
                 previewMode = previewMode,
                 onPreviewModeChange = { previewMode = it },
                 settings = setting,
-                hazeState = hazeState,
                 errors = errors,
                 onDismissError = onDismissError,
                 onClearAllErrors = onClearAllErrors,
@@ -808,8 +791,6 @@ private fun ChatFilesPickerSheet(
 
 @Composable
 private fun TopBar(
-    hazeState: dev.chrisbanes.haze.HazeState,
-    displaySetting: DisplaySetting,
     conversation: Conversation,
     onOpenDrawer: () -> Unit,
     bigScreen: Boolean,
@@ -820,8 +801,6 @@ private fun TopBar(
     onDelete: () -> Unit,
 ) {
     ChatTopBarCapsule(
-        hazeState = hazeState,
-        displaySetting = displaySetting,
         navigationIcon = if (!bigScreen) {
             {
                 IconButton(

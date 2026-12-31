@@ -76,7 +76,7 @@ internal fun BoxScope.MessageJumper(
         visible = show,
         modifier = Modifier
             .align(Alignment.BottomCenter)
-            .padding(bottom = 8.dp),
+            .padding(bottom = 4.dp),
         enter = fadeIn() + scaleIn(initialScale = 0.85f),
         exit = fadeOut() + scaleOut(targetScale = 0.85f),
     ) {
@@ -88,7 +88,7 @@ internal fun BoxScope.MessageJumper(
                 }
             },
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 2.dp,
             modifier = Modifier.size(40.dp),
         ) {

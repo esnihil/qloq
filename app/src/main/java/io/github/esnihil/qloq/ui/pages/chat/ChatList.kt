@@ -1,6 +1,8 @@
 package io.github.esnihil.qloq.ui.pages.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -13,11 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -65,8 +64,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
@@ -81,8 +78,6 @@ import io.github.esnihil.qloq.data.model.Conversation
 import io.github.esnihil.qloq.data.model.MessageNode
 import io.github.esnihil.qloq.data.model.withConversation
 import io.github.esnihil.qloq.service.ChatError
-import io.github.esnihil.qloq.ui.components.ai.ChatBlurEdge
-import io.github.esnihil.qloq.ui.components.ai.chatEdgeBlur
 import io.github.esnihil.qloq.ui.components.message.ChatMessage
 import io.github.esnihil.qloq.ui.components.ui.ErrorCardsDisplay
 import io.github.esnihil.qloq.ui.hooks.ImeLazyListAutoScroller
@@ -111,7 +106,6 @@ fun ChatList(
     previewMode: Boolean,
     onPreviewModeChange: (Boolean) -> Unit,
     settings: Settings,
-    hazeState: HazeState,
     errors: List<ChatError> = emptyList(),
     onDismissError: (Uuid) -> Unit = {},
     onClearAllErrors: () -> Unit = {},
@@ -181,7 +175,6 @@ fun ChatList(
                 compressing = compressing,
                 processingStatus = processingStatus,
                 settings = settings,
-                hazeState = hazeState,
                 errors = errors,
                 onDismissError = onDismissError,
                 onClearAllErrors = onClearAllErrors,
@@ -218,7 +211,6 @@ fun ChatList(
                     chatListState = state,
                     listState = previewListState,
                     settings = settings,
-                    hazeState = hazeState,
                     onJumpToMessage = onJumpToMessage,
                 )
             }
@@ -255,7 +247,6 @@ private fun ChatListNormal(
     compressing: Boolean,
     processingStatus: String? = null,
     settings: Settings,
-    hazeState: HazeState,
     errors: List<ChatError>,
     onDismissError: (Uuid) -> Unit,
     onClearAllErrors: () -> Unit,
@@ -362,13 +353,34 @@ private fun ChatListNormal(
         val canScrollDown by remember(state) {
             derivedStateOf { state.canScrollForward }
         }
+        val canScrollUp by remember(state) {
+            derivedStateOf { state.canScrollBackward }
+        }
+        val topFadeAlpha by animateFloatAsState(
+            targetValue = if (canScrollUp) 1f else 0f,
+            animationSpec = tween(durationMillis = 150),
+            label = "ChatTopEdgeFadeAlpha",
+        )
 
         val isEmpty = conversation.messageNodes.isEmpty() && !loading
+        val hasCustomBackdrop = assistant?.background != null || assistant?.useGradientBackground == true
+        val bottomSolidInset = (innerPadding.calculateBottomPadding() - 22.dp).coerceAtLeast(0.dp)
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState, zIndex = 1f),
+                .let { base ->
+                    if (!isEmpty && hasCustomBackdrop) {
+                        base.chatListFadingEdges(
+                            topInset = innerPadding.calculateTopPadding(),
+                            bottomInset = bottomSolidInset,
+                            featherHeight = DefaultChatBottomFeatherHeight,
+                            topFadeAlpha = topFadeAlpha,
+                        )
+                    } else {
+                        base
+                    }
+                },
         ) {
             ChatFontProvider(displaySetting = settings.displaySetting) {
                 if (isEmpty) {
@@ -387,15 +399,7 @@ private fun ChatListNormal(
                         ),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            // Read scroll offset in draw phase so HazeSource re-records every scroll frame
-                            // even when scrolling inside a tall message, code block, or table.
-                            .drawWithContent {
-                                state.firstVisibleItemIndex
-                                state.firstVisibleItemScrollOffset
-                                drawContent()
-                            },
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                     itemsIndexed(
                         items = conversation.messageNodes,
@@ -496,29 +500,29 @@ private fun ChatListNormal(
         }
         }
 
-        val imeInsets = WindowInsets.ime
-        if (!isEmpty) {
+        if (!isEmpty && !hasCustomBackdrop) {
+            val backgroundColor = MaterialTheme.colorScheme.background
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(innerPadding.calculateTopPadding() + 36.dp)
-                    .chatEdgeBlur(
-                        hazeState = hazeState,
-                        edge = ChatBlurEdge.TOP,
-                        backgroundColor = MaterialTheme.colorScheme.background,
+                    .height(innerPadding.calculateTopPadding())
+                    .chatEdgeFadeScrim(
+                        edge = ChatFadeEdge.TOP,
+                        color = backgroundColor,
+                        alpha = topFadeAlpha,
                     ),
             )
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height(innerPadding.calculateBottomPadding() + 40.dp)
-                    .chatEdgeBlur(
-                        hazeState = hazeState,
-                        edge = ChatBlurEdge.BOTTOM,
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                        imeBottomPx = { imeInsets.getBottom(this) },
+                    .height(innerPadding.calculateBottomPadding() + 6.dp)
+                    .chatEdgeFadeScrim(
+                        edge = ChatFadeEdge.BOTTOM,
+                        color = backgroundColor,
+                        featherHeight = DefaultChatBottomFeatherHeight,
+                        solidInset = bottomSolidInset,
                     ),
             )
         }

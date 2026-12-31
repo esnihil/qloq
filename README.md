@@ -65,7 +65,7 @@ Key changes specific to Qloq in this repository:
 ## Tech Stack
 
 - **Language & Concurrency:** Kotlin, Coroutines & Flow
-- **UI & Navigation:** Jetpack Compose, Navigation 3, Haze, Coil
+- **UI & Navigation:** Jetpack Compose, Navigation 3, Coil
 - **Architecture & DI:** Koin, Room, DataStore Preferences, Paging 3
 - **Networking & Serialization:** OkHttp, Ktor, Retrofit, `kotlinx.serialization`
 - **Rich Rendering & Tooling:** BetterText (Markdown / JLatexMath / Highlight), Termux `terminal-emulator` core, QuickJS

@@ -1328,11 +1328,6 @@
   <string name="workspace_detail_compatibility_mode">โหมดความเข้ากันได้</string>
   <string name="workspace_detail_compatibility_mode_desc">ลองเปิดใช้งานตัวเลือกนี้หากเทอร์มินัลเริ่มทำงานไม่สำเร็จ อาจทำให้ประสิทธิภาพลดลง มีผลกับการเปิดแท็บเทอร์มินัลใหม่และคำสั่งที่ตามมา</string>
   <string name="workspace_detail_settings_save_failed">บันทึกการตั้งค่าไม่สำเร็จ</string>
-  <string name="setting_display_page_background_effect_title">เอฟเฟกต์พื้นหลังแถบป้อนข้อมูล</string>
-  <string name="setting_display_page_background_effect_desc">เปิดใช้เอฟเฟกต์เบลอหรือแก้วบนแถบป้อนข้อมูลแชท</string>
-  <string name="setting_display_page_background_effect_type">ประเภทเอฟเฟกต์พื้นหลัง</string>
-  <string name="setting_display_page_background_effect_blur">เบลอ</string>
-  <string name="setting_display_page_background_effect_glass">แก้ว</string>
   <string name="backup_page_import_overwrite_confirm">การนำเข้าข้อมูลสำรองจะเขียนทับข้อมูลของแอป ดำเนินการต่อหรือไม่?</string>
   <string name="setting_provider_page_test_non_streaming">ไม่สตรีมมิ่ง</string>
   <string name="setting_provider_page_test_streaming">สตรีมมิ่ง</string>

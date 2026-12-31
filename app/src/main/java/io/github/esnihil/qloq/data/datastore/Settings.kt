@@ -134,15 +134,6 @@ enum class ChatScrollMode {
 }
 
 @Serializable
-enum class BackgroundEffectType {
-    @SerialName("blur")
-    BLUR,
-
-    @SerialName("glass")
-    GLASS,
-}
-
-@Serializable
 enum class ConversationSortOrder {
     @SerialName("update_time")
     UPDATE_TIME,
@@ -202,9 +193,6 @@ data class DisplaySetting(
     val swipeToConversationMap: Boolean = true,
     val enableLatexRendering: Boolean = true,
     val enableQuoteHighlight: Boolean = false,
-    val enableBlurEffect: Boolean = true,
-    val backgroundEffectType: BackgroundEffectType = BackgroundEffectType.BLUR,
-    val inputBarOpacity: Float = 0.86f,
     val chatFontFamily: ChatFontFamily = ChatFontFamily.DEFAULT,
     val chatCustomFontPath: String = "",
     val chatCustomFontName: String = "",

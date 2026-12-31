@@ -1,6 +1,5 @@
 package io.github.esnihil.qloq.ui.components.ai
 
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -88,7 +87,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import io.github.esnihil.qloq.ai.provider.Model
@@ -115,7 +113,6 @@ import io.github.esnihil.qloq.qloq.discovery.ActiveToolsCounter
 import io.github.esnihil.qloq.qloq.discovery.ToolsQuickSheet
 import io.github.esnihil.qloq.qloq.voice.DictationActiveBar
 import io.github.esnihil.qloq.qloq.voice.DictationProcessingBar
-import io.github.esnihil.qloq.data.datastore.BackgroundEffectType
 import io.github.esnihil.qloq.data.datastore.Settings
 import io.github.esnihil.qloq.data.datastore.getQuickMessagesOfAssistant
 import io.github.esnihil.qloq.data.files.FilesManager
@@ -158,7 +155,6 @@ fun ChatInput(
     // 会话视角下的助手和模型：会话开始后以会话上固定的配置为准
     assistant: Assistant,
     chatModel: Model?,
-    hazeState: HazeState,
     modifier: Modifier = Modifier,
     completionProviders: List<ChatCompletionProvider> = emptyList(),
     onUpdateChatModel: (Model) -> Unit,
@@ -190,10 +186,6 @@ fun ChatInput(
     inputFocusRequester: FocusRequester? = null,
 ) {
     val toaster = LocalToaster.current
-    val isGlassMode = settings.displaySetting.enableBlurEffect &&
-        settings.displaySetting.backgroundEffectType == BackgroundEffectType.GLASS
-    val blurActive = settings.displaySetting.enableBlurEffect &&
-        (isGlassMode || Build.VERSION.SDK_INT >= 31)
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -209,19 +201,11 @@ fun ChatInput(
     var showToolsQuickSheet by remember { mutableStateOf(false) }
     var isInputFocused by remember { mutableStateOf(false) }
 
-    val inputBarOpacity = settings.displaySetting.inputBarOpacity.coerceIn(0.40f, 1.00f)
-    val unfocusedAlpha = if (settings.displaySetting.enableBlurEffect) inputBarOpacity else 1.0f
-    val focusedAlpha = if (settings.displaySetting.enableBlurEffect) {
-        (inputBarOpacity + 0.05f).coerceAtMost(0.98f)
-    } else {
-        1.0f
-    }
-    val backdropColor = tokens.canvas
     val containerColor by animateColorAsState(
         targetValue = if (isInputFocused) {
-            tokens.surfaceLayer3.copy(alpha = focusedAlpha)
+            tokens.surfaceLayer3
         } else {
-            tokens.surfaceLayer2.copy(alpha = unfocusedAlpha)
+            tokens.surfaceLayer2
         },
         label = "ComposerContainerColor",
     )
@@ -356,18 +340,10 @@ fun ChatInput(
             onResume = onResumeMessageQueue,
         )
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .chatInputHaze(
-                    hazeState = hazeState,
-                    displaySetting = settings.displaySetting,
-                    containerColor = containerColor,
-                    backdropColor = backdropColor,
-                    shape = containerShape,
-                ),
+            modifier = Modifier.fillMaxWidth(),
             shape = containerShape,
             tonalElevation = 0.dp,
-            color = if (blurActive) Color.Transparent else containerColor,
+            color = containerColor,
         ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

@@ -629,6 +629,14 @@
   <string name="setting_asr_page_add_provider">添加ASR提供商</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">编辑ASR提供商</string>
+  <string name="smart_dictation_transcribing">正在转录…</string>
+  <string name="smart_dictation_polishing">正在润色…</string>
+  <string name="smart_dictation_polished">已润色</string>
+  <string name="smart_dictation_use_raw">使用原文</string>
+  <string name="smart_dictation_dismiss_undo">关闭润色撤销</string>
+  <string name="smart_dictation_error_transcribe">无法转录听写内容</string>
+  <string name="smart_dictation_warning_polish">无法润色听写内容 — 已保留原文</string>
+  <string name="smart_dictation_error_recorder">无法启动录音</string>
   <string name="setting_display_page_amoled_dark_mode_desc">在暗色主题中使用纯黑背景，适合 AMOLED 屏幕</string>
   <string name="setting_display_page_amoled_dark_mode_title">AMOLED 暗色模式</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">思考完成自动折叠思考内容</string>
@@ -1630,6 +1638,7 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="stats_page_source_translation">翻译</string>
   <string name="stats_page_source_memory">记忆</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">智能听写</string>
   <string name="assistant_page_memory_empty">暂无记忆</string>
   <string name="assistant_page_memory_empty_hint">聊天时，助手会记住你告诉它的内容。你也可以点按 + 添加一条记忆</string>
   <string name="assistant_page_memory_empty_disabled_hint">此助手的记忆功能已关闭。开启后，它就能记住你告诉它的内容</string>
@@ -1779,6 +1788,13 @@ mDNS 地址：使用 .local 主机名，同一网络中的其他设备可通过�
   <string name="setting_model_page_memory_model">记忆整理模型</string>
   <string name="setting_model_page_memory_model_desc">用于在后台将对话整理为长期记忆的模型；未设置时使用快速模型</string>
   <string name="setting_model_page_memory_model_follow_fast">跟随快速模型</string>
+  <string name="setting_smart_dictation_title">智能听写</string>
+  <string name="setting_smart_dictation_desc">使用已连接的模型直接转录音频或自动整理听写文本</string>
+  <string name="setting_smart_dictation_model_title">智能听写模型</string>
+  <string name="setting_smart_dictation_model_desc">用于直接转录音频或整理听写文本的模型；未设置时跟随快速模型或默认聊天模型</string>
+  <string name="setting_smart_dictation_model_follow_fast">跟随快速 / 默认模型</string>
+  <string name="setting_model_page_prompt_smart_dictation">智能听写</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">用于整理听写语音的系统指令，不会回答问题或添加评论</string>
   <string name="background_tasks_running">后台任务：%1$d 个运行中</string>
   <string name="background_tasks_title">后台任务</string>
   <string name="background_tasks_empty">此对话中没有后台任务</string>

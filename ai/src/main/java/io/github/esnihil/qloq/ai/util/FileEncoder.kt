@@ -99,7 +99,43 @@ fun UIMessagePart.Video.encodeBase64(withPrefix: Boolean = true): Result<String>
     }
 }
 
+fun resolveAudioMimeType(url: String, explicitMime: String? = null): String {
+    explicitMime?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { return it }
+
+    if (url.startsWith("data:", ignoreCase = true)) {
+        val dataMime = url.substringAfter(":")
+            .substringBefore(";")
+            .substringBefore(",")
+            .trim()
+            .lowercase()
+        if (dataMime.isNotEmpty()) return dataMime
+    }
+
+    val cleanUrl = url.substringBefore('?').substringBefore('#')
+    val ext = cleanUrl.substringAfterLast('.', missingDelimiterValue = "").lowercase()
+    return when (ext) {
+        "wav" -> "audio/wav"
+        "m4a", "mp4" -> "audio/mp4"
+        "ogg", "oga" -> "audio/ogg"
+        "webm" -> "audio/webm"
+        "flac" -> "audio/flac"
+        "mp3" -> "audio/mp3"
+        else -> "audio/mp3"
+    }
+}
+
+fun audioFormatFromMime(mime: String): String = when (mime.trim().lowercase()) {
+    "audio/wav", "audio/x-wav", "audio/wave" -> "wav"
+    "audio/mp3", "audio/mpeg" -> "mp3"
+    "audio/mp4", "audio/m4a", "audio/x-m4a" -> "mp4"
+    "audio/ogg" -> "ogg"
+    "audio/webm" -> "webm"
+    "audio/flac" -> "flac"
+    else -> mime.trim().lowercase().substringAfter('/', missingDelimiterValue = "mp3").ifBlank { "mp3" }
+}
+
 fun UIMessagePart.Audio.encodeBase64(withPrefix: Boolean = true): Result<String> = runCatching {
+    val mimeType = resolveAudioMimeType(this.url, this.mime)
     when {
         this.url.startsWith("file://") -> {
             val filePath =
@@ -109,7 +145,18 @@ fun UIMessagePart.Audio.encodeBase64(withPrefix: Boolean = true): Result<String>
                 throw IllegalArgumentException("File does not exist: ${this.url}")
             }
             val encoded = file.encodeToBase64Streaming()
-            if (withPrefix) "data:audio/mp3;base64,$encoded" else encoded
+            if (withPrefix) "data:$mimeType;base64,$encoded" else encoded
+        }
+
+        this.url.startsWith("data:") -> {
+            if (withPrefix) {
+                this.url
+            } else {
+                if (!this.url.contains(";base64,")) {
+                    throw IllegalArgumentException("Unsupported data URL format: $url")
+                }
+                this.url.substringAfter(";base64,")
+            }
         }
 
         else -> throw IllegalArgumentException("Unsupported URL format: $url")

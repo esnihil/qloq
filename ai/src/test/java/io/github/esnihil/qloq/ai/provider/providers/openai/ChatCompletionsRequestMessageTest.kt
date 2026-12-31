@@ -1,5 +1,13 @@
 package io.github.esnihil.qloq.ai.provider.providers.openai
 
+import io.github.esnihil.qloq.ai.core.MessageRole
+import io.github.esnihil.qloq.ai.provider.Modality
+import io.github.esnihil.qloq.ai.ui.OpenRouterReasoningMetadata
+import io.github.esnihil.qloq.ai.ui.UIMessage
+import io.github.esnihil.qloq.ai.ui.UIMessagePart
+import io.github.esnihil.qloq.ai.ui.metadataAs
+import io.github.esnihil.qloq.ai.ui.toMetadata
+import io.github.esnihil.qloq.ai.util.KeyRoulette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -9,14 +17,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import io.github.esnihil.qloq.ai.core.MessageRole
-import io.github.esnihil.qloq.ai.provider.Modality
-import io.github.esnihil.qloq.ai.ui.OpenRouterReasoningMetadata
-import io.github.esnihil.qloq.ai.ui.UIMessage
-import io.github.esnihil.qloq.ai.ui.UIMessagePart
-import io.github.esnihil.qloq.ai.ui.metadataAs
-import io.github.esnihil.qloq.ai.ui.toMetadata
-import io.github.esnihil.qloq.ai.util.KeyRoulette
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -598,6 +598,43 @@ class ChatCompletionsRequestMessageTest {
         )[1].jsonObject
 
         assertEquals("Answer", assistant["content"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `user audio parts should serialize as input_audio with raw base64 and derived format`() {
+        val messages = listOf(
+            UIMessage(
+                role = MessageRole.USER,
+                parts = listOf(
+                    UIMessagePart.Text("Listen carefully"),
+                    UIMessagePart.Audio(url = "data:audio/wav;base64,V0FWREFUQQ=="),
+                    UIMessagePart.Audio(url = "data:audio/mp3;base64,TVAzREFUQQ=="),
+                    UIMessagePart.Audio(url = "data:application/octet-stream;base64,TVBFRw==", mime = "audio/mpeg"),
+                )
+            )
+        )
+
+        val content = invokeBuildMessages(messages)[0].jsonObject["content"]!!.jsonArray
+        assertEquals(4, content.size)
+
+        val wavPart = content[1].jsonObject
+        assertEquals("input_audio", wavPart["type"]?.jsonPrimitive?.content)
+        val wavAudio = wavPart["input_audio"]!!.jsonObject
+        assertEquals("V0FWREFUQQ==", wavAudio["data"]?.jsonPrimitive?.content)
+        assertEquals("wav", wavAudio["format"]?.jsonPrimitive?.content)
+        assertFalse(wavAudio["data"]!!.jsonPrimitive.content.startsWith("data:"))
+
+        val mp3Part = content[2].jsonObject
+        assertEquals("input_audio", mp3Part["type"]?.jsonPrimitive?.content)
+        val mp3Audio = mp3Part["input_audio"]!!.jsonObject
+        assertEquals("TVAzREFUQQ==", mp3Audio["data"]?.jsonPrimitive?.content)
+        assertEquals("mp3", mp3Audio["format"]?.jsonPrimitive?.content)
+
+        val mpegPart = content[3].jsonObject
+        assertEquals("input_audio", mpegPart["type"]?.jsonPrimitive?.content)
+        val mpegAudio = mpegPart["input_audio"]!!.jsonObject
+        assertEquals("TVBFRw==", mpegAudio["data"]?.jsonPrimitive?.content)
+        assertEquals("mp3", mpegAudio["format"]?.jsonPrimitive?.content)
     }
 
     // ==================== Helper Functions ====================

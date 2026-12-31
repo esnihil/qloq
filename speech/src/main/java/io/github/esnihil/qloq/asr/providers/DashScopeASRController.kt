@@ -10,6 +10,12 @@ import android.media.MediaRecorder
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.esnihil.qloq.asr.ASRController
+import io.github.esnihil.qloq.asr.ASRProviderSetting
+import io.github.esnihil.qloq.asr.ASRState
+import io.github.esnihil.qloq.asr.ASRStatus
+import io.github.esnihil.qloq.asr.appendAmplitude
+import io.github.esnihil.qloq.asr.calculateRmsAmplitude
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,12 +28,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import io.github.esnihil.qloq.asr.ASRController
-import io.github.esnihil.qloq.asr.ASRProviderSetting
-import io.github.esnihil.qloq.asr.ASRState
-import io.github.esnihil.qloq.asr.ASRStatus
-import io.github.esnihil.qloq.asr.appendAmplitude
-import io.github.esnihil.qloq.asr.calculateRmsAmplitude
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -192,13 +192,29 @@ class DashScopeASRController(
         }
     }
 
+    override fun cancel() {
+        onTranscriptChange = null
+        finishTimeoutJob?.cancel()
+        finishTimeoutJob = null
+        recorderJob?.cancel()
+        val socket = webSocket
+        webSocket = null
+        socket?.cancel()
+        completedTranscripts.clear()
+        partialTranscripts.clear()
+        releaseRecorder()
+        _state.update { ASRState(status = ASRStatus.Idle, isAvailable = true) }
+    }
+
     override fun dispose() {
+        onTranscriptChange = null
         recorderJob?.cancel()
         releaseRecorder()
         finishTimeoutJob?.cancel()
         finishTimeoutJob = null
-        webSocket?.cancel()
+        val socket = webSocket
         webSocket = null
+        socket?.cancel()
         scope.cancel()
     }
 
@@ -371,8 +387,11 @@ private fun ASRProviderSetting.DashScope.websocketEndpoint(): String {
         .trimEnd('/')
         .replace("/api-ws/v1/inference", "/api-ws/v1/realtime")
     val separator = if (endpoint.contains("?")) "&" else "?"
-    return if (endpoint.contains("model=")) endpoint
-    else "${endpoint}${separator}model=${model}"
+    return if (endpoint.contains("model=")) {
+        endpoint
+    } else {
+        "${endpoint}${separator}model=$model"
+    }
 }
 
 private fun ASRProviderSetting.DashScope.sessionUpdateEvent(): JSONObject {

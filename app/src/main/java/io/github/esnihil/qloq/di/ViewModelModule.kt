@@ -1,5 +1,6 @@
 package io.github.esnihil.qloq.di
 
+import io.github.esnihil.qloq.qloq.onboarding.QloqOnboardingVM
 import io.github.esnihil.qloq.ui.pages.assistant.AssistantVM
 import io.github.esnihil.qloq.ui.pages.assistant.detail.AssistantDetailVM
 import io.github.esnihil.qloq.ui.pages.backup.BackupVM
@@ -18,7 +19,6 @@ import io.github.esnihil.qloq.ui.pages.history.HistoryVM
 import io.github.esnihil.qloq.ui.pages.mediacreation.MediaCreationSessionsVM
 import io.github.esnihil.qloq.ui.pages.mediacreation.MediaCreationVM
 import io.github.esnihil.qloq.ui.pages.memory.MemoryFileVM
-import io.github.esnihil.qloq.qloq.onboarding.QloqOnboardingVM
 import io.github.esnihil.qloq.ui.pages.quickstart.QuickStartVM
 import io.github.esnihil.qloq.ui.pages.search.SearchVM
 import io.github.esnihil.qloq.ui.pages.setting.SettingVM
@@ -42,6 +42,8 @@ val viewModelModule = module {
             backgroundShellManager = get(),
             draftStore = get(),
             appScope = get(),
+            providerManager = get(),
+            usageRecorder = get(),
         )
     }
     viewModelOf(::ChatDrawerVM)

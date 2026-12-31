@@ -30,6 +30,7 @@ import me.rerere.hugeicons.stroke.AiBrain01
 import me.rerere.hugeicons.stroke.AiEditing
 import me.rerere.hugeicons.stroke.Brain02
 import me.rerere.hugeicons.stroke.BubbleChat
+import me.rerere.hugeicons.stroke.Mic01
 import me.rerere.hugeicons.stroke.ScanText
 import me.rerere.hugeicons.stroke.Translate
 import me.rerere.hugeicons.stroke.Zap
@@ -152,6 +153,11 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
         providers = settings.providers,
         type = ModelType.CHAT,
     )
+    val smartDictationModel = rememberModelListState(
+        modelId = settings.smartDictationModelId,
+        providers = settings.providers,
+        type = ModelType.CHAT,
+    )
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -266,6 +272,32 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
                 )
             }
         }
+        item {
+            val containerColor = MaterialTheme.colorScheme.secondaryContainer
+            val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            CardGroup {
+                switchItem(
+                    checked = settings.enableSmartDictation,
+                    onCheckedChange = { enabled ->
+                        vm.updateSettings { latest -> latest.copy(enableSmartDictation = enabled) }
+                    },
+                    headlineContent = { Text(stringResource(R.string.setting_smart_dictation_title)) },
+                    supportingContent = { Text(stringResource(R.string.setting_smart_dictation_desc)) },
+                )
+                if (settings.enableSmartDictation) {
+                    modelItem(
+                        icon = HugeIcons.Mic01,
+                        title = R.string.setting_smart_dictation_model_title,
+                        description = R.string.setting_smart_dictation_model_desc,
+                        state = smartDictationModel,
+                        iconContainerColor = containerColor,
+                        iconContentColor = contentColor,
+                        placeholder = R.string.setting_smart_dictation_model_follow_fast,
+                        onClear = { vm.updateSettings { latest -> latest.copy(smartDictationModelId = null) } },
+                    )
+                }
+            }
+        }
     }
 
     ModelListSheet(state = chatModel) {
@@ -282,6 +314,9 @@ private fun ModelSettingsPage(settings: Settings, vm: SettingVM, contentPadding:
     }
     ModelListSheet(state = ocrModel) {
         vm.updateSettings { latest -> latest.copy(ocrModelId = it.id) }
+    }
+    ModelListSheet(state = smartDictationModel) {
+        vm.updateSettings { latest -> latest.copy(smartDictationModelId = it.id) }
     }
 }
 

@@ -1,6 +1,45 @@
 package io.github.esnihil.qloq.ai.provider.providers.openai
 
 import android.util.Log
+import io.github.esnihil.qloq.ai.core.InputSchema
+import io.github.esnihil.qloq.ai.core.MessageRole
+import io.github.esnihil.qloq.ai.core.ReasoningLevel
+import io.github.esnihil.qloq.ai.core.TokenUsage
+import io.github.esnihil.qloq.ai.provider.Modality
+import io.github.esnihil.qloq.ai.provider.Model
+import io.github.esnihil.qloq.ai.provider.ModelAbility
+import io.github.esnihil.qloq.ai.provider.ProviderSetting
+import io.github.esnihil.qloq.ai.provider.TextGenerationParams
+import io.github.esnihil.qloq.ai.provider.TextGenerationResult
+import io.github.esnihil.qloq.ai.provider.providers.PartGroup
+import io.github.esnihil.qloq.ai.provider.providers.groupPartsByToolBoundary
+import io.github.esnihil.qloq.ai.provider.stream.SseEvent
+import io.github.esnihil.qloq.ai.registry.ModelRegistry
+import io.github.esnihil.qloq.ai.ui.OpenRouterReasoningMetadata
+import io.github.esnihil.qloq.ai.ui.StreamChunk
+import io.github.esnihil.qloq.ai.ui.UIMessage
+import io.github.esnihil.qloq.ai.ui.UIMessageAnnotation
+import io.github.esnihil.qloq.ai.ui.UIMessagePart
+import io.github.esnihil.qloq.ai.ui.metadataAs
+import io.github.esnihil.qloq.ai.ui.toMetadata
+import io.github.esnihil.qloq.ai.util.KeyRoulette
+import io.github.esnihil.qloq.ai.util.audioFormatFromMime
+import io.github.esnihil.qloq.ai.util.configureReferHeaders
+import io.github.esnihil.qloq.ai.util.configureSessionHeaders
+import io.github.esnihil.qloq.ai.util.encodeBase64
+import io.github.esnihil.qloq.ai.util.json
+import io.github.esnihil.qloq.ai.util.logRequestBody
+import io.github.esnihil.qloq.ai.util.logResponseContent
+import io.github.esnihil.qloq.ai.util.mergeCustomBody
+import io.github.esnihil.qloq.ai.util.mergeCustomHeaders
+import io.github.esnihil.qloq.ai.util.parseErrorDetail
+import io.github.esnihil.qloq.ai.util.resolveAudioMimeType
+import io.github.esnihil.qloq.ai.util.stringSafe
+import io.github.esnihil.qloq.common.http.await
+import io.github.esnihil.qloq.common.http.jsonArrayOrNull
+import io.github.esnihil.qloq.common.http.jsonObjectOrNull
+import io.github.esnihil.qloq.common.http.jsonPrimitiveOrNull
+import io.github.esnihil.qloq.common.http.sse.newEventSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -27,43 +66,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import io.github.esnihil.qloq.ai.core.InputSchema
-import io.github.esnihil.qloq.ai.core.MessageRole
-import io.github.esnihil.qloq.ai.core.ReasoningLevel
-import io.github.esnihil.qloq.ai.core.TokenUsage
-import io.github.esnihil.qloq.ai.provider.Modality
-import io.github.esnihil.qloq.ai.provider.Model
-import io.github.esnihil.qloq.ai.provider.ModelAbility
-import io.github.esnihil.qloq.ai.provider.ProviderSetting
-import io.github.esnihil.qloq.ai.provider.TextGenerationParams
-import io.github.esnihil.qloq.ai.provider.TextGenerationResult
-import io.github.esnihil.qloq.ai.provider.providers.PartGroup
-import io.github.esnihil.qloq.ai.provider.providers.groupPartsByToolBoundary
-import io.github.esnihil.qloq.ai.provider.stream.SseEvent
-import io.github.esnihil.qloq.ai.registry.ModelRegistry
-import io.github.esnihil.qloq.ai.ui.OpenRouterReasoningMetadata
-import io.github.esnihil.qloq.ai.ui.StreamChunk
-import io.github.esnihil.qloq.ai.ui.UIMessage
-import io.github.esnihil.qloq.ai.ui.UIMessageAnnotation
-import io.github.esnihil.qloq.ai.ui.UIMessagePart
-import io.github.esnihil.qloq.ai.ui.metadataAs
-import io.github.esnihil.qloq.ai.ui.toMetadata
-import io.github.esnihil.qloq.ai.util.KeyRoulette
-import io.github.esnihil.qloq.ai.util.configureReferHeaders
-import io.github.esnihil.qloq.ai.util.configureSessionHeaders
-import io.github.esnihil.qloq.ai.util.encodeBase64
-import io.github.esnihil.qloq.ai.util.json
-import io.github.esnihil.qloq.ai.util.logRequestBody
-import io.github.esnihil.qloq.ai.util.logResponseContent
-import io.github.esnihil.qloq.ai.util.mergeCustomBody
-import io.github.esnihil.qloq.ai.util.mergeCustomHeaders
-import io.github.esnihil.qloq.ai.util.parseErrorDetail
-import io.github.esnihil.qloq.ai.util.stringSafe
-import io.github.esnihil.qloq.common.http.await
-import io.github.esnihil.qloq.common.http.jsonArrayOrNull
-import io.github.esnihil.qloq.common.http.jsonObjectOrNull
-import io.github.esnihil.qloq.common.http.jsonPrimitiveOrNull
-import io.github.esnihil.qloq.common.http.sse.newEventSource
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -660,7 +662,7 @@ class ChatCompletionsAPI(
         add(buildJsonObject {
             put("role", JsonPrimitive(message.role.name.lowercase()))
 
-            if (message.parts.isOnlyTextPart()) {
+            if (message.parts.isOnlyTextPart(includeAudio = message.role == MessageRole.USER)) {
                 put("content", message.parts.filterIsInstance<UIMessagePart.Text>().first().text)
             } else {
                 putJsonArray("content") {
@@ -686,6 +688,23 @@ class ChatCompletionsAPI(
                                         put("text", "")
                                     }
                                 })
+                            }
+
+                            is UIMessagePart.Audio -> {
+                                if (message.role == MessageRole.USER) {
+                                    part.encodeBase64(withPrefix = false).onSuccess { rawBase64 ->
+                                        val mimeType = resolveAudioMimeType(part.url, part.mime)
+                                        add(buildJsonObject {
+                                            put("type", "input_audio")
+                                            put("input_audio", buildJsonObject {
+                                                put("data", rawBase64)
+                                                put("format", audioFormatFromMime(mimeType))
+                                            })
+                                        })
+                                    }.onFailure {
+                                        it.printStackTrace()
+                                    }
+                                }
                             }
 
                             else -> {}
@@ -845,8 +864,12 @@ class ChatCompletionsAPI(
         )
     }
 
-    private fun List<UIMessagePart>.isOnlyTextPart(): Boolean {
-        val gonnaSend = filter { it is UIMessagePart.Text || it is UIMessagePart.Image }.size
+    private fun List<UIMessagePart>.isOnlyTextPart(includeAudio: Boolean = false): Boolean {
+        val gonnaSend = filter {
+            it is UIMessagePart.Text ||
+                it is UIMessagePart.Image ||
+                (includeAudio && it is UIMessagePart.Audio)
+        }.size
         val texts = filter { it is UIMessagePart.Text }.size
         return gonnaSend == texts && texts == 1
     }

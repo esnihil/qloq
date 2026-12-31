@@ -1,12 +1,12 @@
 package io.github.esnihil.qloq.ai.provider.providers.google
 
+import io.github.esnihil.qloq.ai.core.MessageRole
+import io.github.esnihil.qloq.ai.ui.UIMessage
+import io.github.esnihil.qloq.ai.ui.UIMessagePart
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import io.github.esnihil.qloq.ai.core.MessageRole
-import io.github.esnihil.qloq.ai.ui.UIMessage
-import io.github.esnihil.qloq.ai.ui.UIMessagePart
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -138,8 +138,10 @@ class GoogleRequestMessageTest {
         val nextMsg = result[modelWithFunctionCallIndex + 1].jsonObject
         assertEquals("user", nextMsg["role"]?.jsonPrimitive?.content)
         val nextParts = nextMsg["parts"]?.jsonArray
-        assertTrue("Next message should have functionResponse",
-            nextParts?.any { it.jsonObject.containsKey("functionResponse") } == true)
+        assertTrue(
+            "Next message should have functionResponse",
+            nextParts?.any { it.jsonObject.containsKey("functionResponse") } == true
+        )
     }
 
     @Test
@@ -177,7 +179,7 @@ class GoogleRequestMessageTest {
         // Verify we have both regular text and thought text
         val hasThoughtPart = textParts.any {
             it.jsonObject["thought"]?.jsonPrimitive?.content == "true" ||
-            it.jsonObject["thought"]?.toString() == "true"
+                it.jsonObject["thought"]?.toString() == "true"
         }
         // Note: If reasoning is handled differently, adjust this assertion
     }
@@ -224,8 +226,10 @@ class GoogleRequestMessageTest {
             }
         }
 
-        assertTrue("Should have model with 3 parallel functionCall parts",
-            foundModelWithMultipleCalls)
+        assertTrue(
+            "Should have model with 3 parallel functionCall parts",
+            foundModelWithMultipleCalls
+        )
 
         // Verify corresponding functionResponse parts in user message
         var foundUserWithMultipleResponses = false
@@ -242,8 +246,10 @@ class GoogleRequestMessageTest {
             }
         }
 
-        assertTrue("Should have user with 3 functionResponse parts",
-            foundUserWithMultipleResponses)
+        assertTrue(
+            "Should have user with 3 functionResponse parts",
+            foundUserWithMultipleResponses
+        )
     }
 
     @Test
@@ -299,8 +305,10 @@ class GoogleRequestMessageTest {
                 val nextMsg = result[i + 1].jsonObject
                 assertEquals("user", nextMsg["role"]?.jsonPrimitive?.content)
                 val nextParts = nextMsg["parts"]?.jsonArray
-                assertTrue("Should have functionResponse in next message",
-                    nextParts?.any { it.jsonObject.containsKey("functionResponse") } == true)
+                assertTrue(
+                    "Should have functionResponse in next message",
+                    nextParts?.any { it.jsonObject.containsKey("functionResponse") } == true
+                )
             }
         }
     }
@@ -409,10 +417,44 @@ class GoogleRequestMessageTest {
 
         // Verify response structure
         val response = functionResponse["response"]?.jsonObject
-        assertTrue("Response should contain result",
-            response?.containsKey("result") == true)
-        assertTrue("Result should contain expected output",
-            response?.get("result")?.jsonPrimitive?.content?.contains("Expected output value") == true)
+        assertTrue(
+            "Response should contain result",
+            response?.containsKey("result") == true
+        )
+        assertTrue(
+            "Result should contain expected output",
+            response?.get("result")?.jsonPrimitive?.content?.contains("Expected output value") == true
+        )
+    }
+
+    @Test
+    fun `user audio parts should preserve wav and mp3 mime types in inlineData`() {
+        val messages = listOf(
+            UIMessage(
+                role = MessageRole.USER,
+                parts = listOf(
+                    UIMessagePart.Text("Transcribe this"),
+                    UIMessagePart.Audio(url = "data:audio/wav;base64,V0FW"),
+                    UIMessagePart.Audio(url = "data:audio/mp3;base64,TVAz"),
+                    UIMessagePart.Audio(url = "data:audio/mpeg;base64,T1ZF", mime = "audio/wav"),
+                )
+            )
+        )
+
+        val parts = invokeBuildContents(messages)[0].jsonObject["parts"]!!.jsonArray
+        assertEquals(4, parts.size)
+
+        val wavInline = parts[1].jsonObject["inlineData"]!!.jsonObject
+        assertEquals("audio/wav", wavInline["mimeType"]?.jsonPrimitive?.content)
+        assertEquals("V0FW", wavInline["data"]?.jsonPrimitive?.content)
+
+        val mp3Inline = parts[2].jsonObject["inlineData"]!!.jsonObject
+        assertEquals("audio/mp3", mp3Inline["mimeType"]?.jsonPrimitive?.content)
+        assertEquals("TVAz", mp3Inline["data"]?.jsonPrimitive?.content)
+
+        val explicitInline = parts[3].jsonObject["inlineData"]!!.jsonObject
+        assertEquals("audio/wav", explicitInline["mimeType"]?.jsonPrimitive?.content)
+        assertEquals("T1ZF", explicitInline["data"]?.jsonPrimitive?.content)
     }
 
     // ==================== Helper Functions ====================

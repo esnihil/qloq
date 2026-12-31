@@ -161,6 +161,16 @@ internal val SETTINGS_FIELDS: List<SettingsField<*, *>> = with(SettingsStore) {
             encode = { it?.toString() },
             decode = { Uuid.parse(it) },
         ),
+        plain(ENABLE_SMART_DICTATION, Settings::enableSmartDictation) { copy(enableSmartDictation = it) },
+        SettingsField(
+            SMART_DICTATION_MODEL,
+            Settings::smartDictationModelId,
+            { copy(smartDictationModelId = it) },
+            // null = follow fast model -> active chat model
+            encode = { it?.toString() },
+            decode = { Uuid.parse(it) },
+        ),
+        plain(SMART_DICTATION_PROMPT, Settings::smartDictationPrompt) { copy(smartDictationPrompt = it) },
 
         // Web Server
         plain(WEB_SERVER_ENABLED, Settings::webServerEnabled) { copy(webServerEnabled = it) },

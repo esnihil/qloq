@@ -62,4 +62,15 @@ class SettingsAsrNormalizationTest {
         assertNull(normalized.selectedASRProviderId)
         assertNull(normalized.getSelectedASRProvider())
     }
+
+    @Test
+    fun `deleted smartDictationModelId resets to null`() {
+        val settings = Settings(
+            smartDictationModelId = Uuid.parse("00000000-0000-0000-0000-000000000888"),
+        )
+
+        val normalized = settings.normalized()
+
+        assertNull(normalized.smartDictationModelId)
+    }
 }

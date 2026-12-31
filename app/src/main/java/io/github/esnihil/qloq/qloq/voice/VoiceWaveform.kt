@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,12 +30,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.asr.ASRState
 import io.github.esnihil.qloq.asr.ASRStatus
 import io.github.esnihil.qloq.qloq.design.QloqTheme
+import io.github.esnihil.qloq.ui.theme.GeistSansFontFamily
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
 import me.rerere.hugeicons.stroke.Tick01
@@ -96,6 +101,23 @@ fun DictationActiveBar(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    DictationActiveBar(
+        amplitudes = state.amplitudes,
+        isListening = state.status == ASRStatus.Listening,
+        onStop = onStop,
+        onCancel = onCancel,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun DictationActiveBar(
+    amplitudes: List<Float>,
+    isListening: Boolean,
+    onStop: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val tokens = QloqTheme.tokens
     val infiniteTransition = rememberInfiniteTransition(label = "dictation_pulse")
     val pulseAlpha by infiniteTransition.animateFloat(
@@ -146,13 +168,13 @@ fun DictationActiveBar(
             Box(
                 modifier = Modifier
                     .size(7.dp)
-                    .alpha(if (state.status == ASRStatus.Listening) pulseAlpha else 0.55f)
+                    .alpha(if (isListening) pulseAlpha else 0.55f)
                     .clip(CircleShape)
                     .background(tokens.textPrimary),
             )
 
             MonochromeAudioWaveform(
-                amplitudes = state.amplitudes,
+                amplitudes = amplitudes,
                 color = tokens.textPrimary,
                 modifier = Modifier.weight(1f),
             )
@@ -172,6 +194,69 @@ fun DictationActiveBar(
                 contentDescription = stringResource(R.string.voice_dictation_stop),
                 tint = tokens.textPrimary,
                 modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Compact monochrome bar shown while Smart Dictation is transcribing direct audio
+ * or polishing a raw ASR transcript.
+ */
+@Composable
+fun DictationProcessingBar(
+    label: String,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = QloqTheme.tokens
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(38.dp)
+                .clip(CircleShape)
+                .background(tokens.surfaceLayer2)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = tokens.textPrimary,
+                trackColor = tokens.surfaceLayer3,
+                strokeWidth = 2.dp,
+            )
+            Text(
+                text = label,
+                fontFamily = GeistSansFontFamily,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = tokens.textPrimary,
+                maxLines = 1,
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(tokens.surfaceLayer3)
+                .clickable(onClick = onCancel),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = HugeIcons.Cancel01,
+                contentDescription = stringResource(R.string.voice_dictation_cancel),
+                tint = tokens.textSecondary,
+                modifier = Modifier.size(16.dp),
             )
         }
     }

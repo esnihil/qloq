@@ -56,8 +56,12 @@ import me.rerere.hugeicons.stroke.Mic01
 import me.rerere.hugeicons.stroke.StopCircle
 import me.rerere.hugeicons.stroke.VolumeHigh
 import io.github.esnihil.qloq.R
+import io.github.esnihil.qloq.ai.provider.ModelType
 import io.github.esnihil.qloq.data.datastore.DEFAULT_SYSTEM_TTS_ID
 import io.github.esnihil.qloq.data.datastore.Settings
+import io.github.esnihil.qloq.ui.components.ai.ModelField
+import io.github.esnihil.qloq.ui.components.ai.ModelListSheet
+import io.github.esnihil.qloq.ui.components.ai.rememberModelListState
 import io.github.esnihil.qloq.ui.components.nav.BackButton
 import io.github.esnihil.qloq.ui.components.ui.AutoAIIcon
 import io.github.esnihil.qloq.ui.components.ui.CardGroup
@@ -319,6 +323,11 @@ private fun ASRProviderList(
         onUpdateSettings { it.copy(asrProviders = newProviders) }
     }
     var deleteTarget by remember { mutableStateOf<ASRProviderSetting?>(null) }
+    val smartDictationModel = rememberModelListState(
+        modelId = settings.smartDictationModelId,
+        providers = settings.providers,
+        type = ModelType.CHAT,
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -384,6 +393,40 @@ private fun ASRProviderList(
                 )
             }
         }
+
+        item(key = "smart_dictation") {
+            CardGroup(
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                switchItem(
+                    checked = settings.enableSmartDictation,
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings { it.copy(enableSmartDictation = enabled) }
+                    },
+                    headlineContent = { Text(stringResource(R.string.setting_smart_dictation_title)) },
+                    supportingContent = { Text(stringResource(R.string.setting_smart_dictation_desc)) },
+                )
+                if (settings.enableSmartDictation) {
+                    formItem(
+                        headlineContent = { Text(stringResource(R.string.setting_smart_dictation_model_title)) },
+                        supportingContent = { Text(stringResource(R.string.setting_smart_dictation_model_desc)) },
+                    ) {
+                        ModelField(
+                            model = smartDictationModel.currentModel,
+                            onClick = { smartDictationModel.open() },
+                            placeholder = stringResource(R.string.setting_smart_dictation_model_follow_fast),
+                            onClear = {
+                                onUpdateSettings { it.copy(smartDictationModelId = null) }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    ModelListSheet(state = smartDictationModel) {
+        onUpdateSettings { latest -> latest.copy(smartDictationModelId = it.id) }
     }
 
     QloqConfirmDialog(

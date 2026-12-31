@@ -10,6 +10,12 @@ import android.media.MediaRecorder
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.esnihil.qloq.asr.ASRController
+import io.github.esnihil.qloq.asr.ASRProviderSetting
+import io.github.esnihil.qloq.asr.ASRState
+import io.github.esnihil.qloq.asr.ASRStatus
+import io.github.esnihil.qloq.asr.appendAmplitude
+import io.github.esnihil.qloq.asr.calculateRmsAmplitude
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,12 +29,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import io.github.esnihil.qloq.asr.ASRController
-import io.github.esnihil.qloq.asr.ASRProviderSetting
-import io.github.esnihil.qloq.asr.ASRState
-import io.github.esnihil.qloq.asr.ASRStatus
-import io.github.esnihil.qloq.asr.appendAmplitude
-import io.github.esnihil.qloq.asr.calculateRmsAmplitude
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -84,6 +84,7 @@ class OpenAIRealtimeASRController(
 
     private var webSocket: WebSocket? = null
     private var recorderJob: Job? = null
+    private var stopJob: Job? = null
     private var audioRecord: AudioRecord? = null
     private var onTranscriptChange: ((String) -> Unit)? = null
     private val completedTranscripts = Collections.synchronizedList(mutableListOf<String>())
@@ -168,9 +169,11 @@ class OpenAIRealtimeASRController(
         val socket = webSocket
         if (socket != null) {
             _state.update { it.copy(status = ASRStatus.Stopping) }
-            scope.launch {
+            stopJob?.cancel()
+            stopJob = scope.launch {
                 // Make sure no audio frame is appended after the final commit.
                 recorder?.join()
+                if (webSocket !== socket) return@launch
                 // Backends without server VAD (e.g. llama.cpp) only transcribe what the client commits;
                 // with server VAD this flushes the unfinished turn, or is answered with a commit-empty error.
                 pending.update { it.copy(awaitingCommit = true) }
@@ -190,7 +193,25 @@ class OpenAIRealtimeASRController(
         }
     }
 
+    override fun cancel() {
+        onTranscriptChange = null
+        stopJob?.cancel()
+        stopJob = null
+        recorderJob?.cancel()
+        val socket = webSocket
+        webSocket = null
+        socket?.cancel()
+        pending.value = PendingTranscription()
+        completedTranscripts.clear()
+        partialTranscripts.clear()
+        releaseRecorder()
+        _state.update { ASRState(status = ASRStatus.Idle, isAvailable = true) }
+    }
+
     override fun dispose() {
+        onTranscriptChange = null
+        stopJob?.cancel()
+        stopJob = null
         recorderJob?.cancel()
         val socket = webSocket
         webSocket = null

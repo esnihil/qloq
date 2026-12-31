@@ -101,6 +101,10 @@ class ModelsDevCatalogTest {
               "gemini-2.5-flash-image": {
                 "id": "gemini-2.5-flash-image",
                 "modalities": { "input": ["text", "image"], "output": ["text", "image"] }
+              },
+              "gemini-2.5-flash": {
+                "id": "gemini-2.5-flash",
+                "modalities": { "input": ["text", "image", "audio", "pdf"], "output": ["text"] }
               }
             }
           }
@@ -169,6 +173,27 @@ class ModelsDevCatalogTest {
         assertEquals(visionInput, decoded.find("kimi-k3")!!.inputModalities)
         assertEquals(1_000_000, decoded.find("claude-sonnet-4-5")!!.contextLength)
         assertEquals(visionInput, decoded.find("gemini-2.5-flash-image")!!.outputModalities)
+        assertEquals(
+            setOf(Modality.TEXT, Modality.IMAGE, Modality.AUDIO),
+            decoded.find("gemini-2.5-flash")!!.inputModalities
+        )
+    }
+
+    @Test
+    fun audioModalityIsRetainedInCatalogAndRegistry() {
+        assertEquals(
+            setOf(Modality.TEXT, Modality.IMAGE, Modality.AUDIO),
+            catalog.find("gemini-2.5-flash")!!.inputModalities
+        )
+        try {
+            ModelRegistry.installCatalog(catalog)
+            assertEquals(
+                listOf(Modality.TEXT, Modality.IMAGE, Modality.AUDIO),
+                ModelRegistry.MODEL_INPUT_MODALITIES.getData("gemini-2.5-flash")
+            )
+        } finally {
+            ModelRegistry.installCatalog(null)
+        }
     }
 
     @Test

@@ -732,6 +732,14 @@
   <string name="setting_asr_page_add_provider">إضافة مزوّد ASR</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">تعديل مزوّد ASR</string>
+  <string name="smart_dictation_transcribing">جارٍ النسخ النصي…</string>
+  <string name="smart_dictation_polishing">جارٍ التحسين…</string>
+  <string name="smart_dictation_polished">محسّن</string>
+  <string name="smart_dictation_use_raw">استخدام النص الأصلي</string>
+  <string name="smart_dictation_dismiss_undo">إغلاق خيار التراجع عن التحسين</string>
+  <string name="smart_dictation_error_transcribe">تعذر نسخ الإملاء نصيًا</string>
+  <string name="smart_dictation_warning_polish">تعذر تحسين الإملاء — تم الاحتفاظ بالنص الأصلي</string>
+  <string name="smart_dictation_error_recorder">تعذر بدء تسجيل الصوت</string>
   <string name="setting_display_page_amoled_dark_mode_desc">استخدام خلفية سوداء نقية في السمة الداكنة، مناسب لشاشات AMOLED</string>
   <string name="setting_display_page_amoled_dark_mode_title">الوضع الداكن AMOLED</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">طي محتوى التفكير تلقائيًا بعد اكتمال التفكير</string>
@@ -1624,6 +1632,7 @@
   <string name="stats_page_source_translation">الترجمة</string>
   <string name="stats_page_source_memory">ذاكرة</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">الإملاء الذكي</string>
   <string name="assistant_page_memory_empty">لا توجد ذكريات بعد</string>
   <string name="assistant_page_memory_empty_hint">سيتذكر المساعد ما تخبره به أثناء الدردشة. يمكنك أيضًا الضغط على + لإضافة ذكرى</string>
   <string name="assistant_page_memory_empty_disabled_hint">الذاكرة معطّلة لهذا المساعد. فعّلها ليتمكن من تذكر ما تخبره به</string>
@@ -1765,6 +1774,13 @@
   <string name="setting_model_page_memory_model">نموذج توطيد الذاكرة</string>
   <string name="setting_model_page_memory_model_desc">النموذج المستخدم لتنظيم المحادثات في الذاكرة طويلة المدى في الخلفية؛ يستخدم النموذج السريع عند عدم تعيينه</string>
   <string name="setting_model_page_memory_model_follow_fast">نفس النموذج السريع</string>
+  <string name="setting_smart_dictation_title">الإملاء الذكي</string>
+  <string name="setting_smart_dictation_desc">استخدم النموذج المتصل لنسخ الصوت نصيًا مباشرةً أو لتنقيح النصوص المُملاة تلقائيًا</string>
+  <string name="setting_smart_dictation_model_title">نموذج الإملاء الذكي</string>
+  <string name="setting_smart_dictation_model_desc">النموذج المستخدم لنسخ الصوت نصيًا مباشرةً أو لتنقيح النص المُملى؛ يتبع النموذج السريع أو نموذج الدردشة الافتراضي عند عدم التعيين</string>
+  <string name="setting_smart_dictation_model_follow_fast">اتّباع النموذج السريع / الافتراضي</string>
+  <string name="setting_model_page_prompt_smart_dictation">الإملاء الذكي</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">تعليمات النظام لتنقيح الكلام المُملى دون الإجابة عن الأسئلة أو إضافة تعليقات</string>
   <string name="background_tasks_running">المهام في الخلفية: %1$d قيد التشغيل</string>
   <string name="background_tasks_title">المهام في الخلفية</string>
   <string name="background_tasks_empty">لا توجد مهام خلفية في هذه المحادثة</string>

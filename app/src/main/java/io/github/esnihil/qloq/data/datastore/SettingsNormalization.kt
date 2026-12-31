@@ -88,6 +88,8 @@ internal fun Settings.withoutInvalidReferences(): Settings {
         asrProviders = asrProviders,
         selectedASRProviderId = settings.selectedASRProviderId
             ?.takeIf { id -> asrProviders.any { provider -> provider.id == id } },
+        smartDictationModelId = settings.smartDictationModelId
+            ?.takeIf { id -> id in validModelIds },
         favoriteModels = settings.favoriteModels.filter { it in validModelIds }.distinct(),
         modeInjections = settings.modeInjections.distinctBy { it.id },
         lorebooks = settings.lorebooks.distinctBy { it.id },

@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowDpSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -420,7 +421,13 @@ private fun ChatPageContent(
             bottomBar = {
                 val messageQueue by vm.messageQueue.collectAsStateWithLifecycle()
                 val voiceState by vm.voiceSession.state.collectAsStateWithLifecycle()
+                val smartDictationState by vm.smartDictation.state.collectAsStateWithLifecycle()
                 val backgroundTasks by vm.backgroundTasks.collectAsStateWithLifecycle()
+                DisposableEffect(vm.smartDictation) {
+                    onDispose {
+                        vm.smartDictation.release()
+                    }
+                }
                 var showBackgroundTasks by remember { mutableStateOf(false) }
                 if (showBackgroundTasks) {
                     BackgroundTasksSheet(
@@ -433,6 +440,15 @@ private fun ChatPageContent(
                     onStartVoiceMode = onStartVoiceMode,
                     voiceState = voiceState,
                     onStopVoiceMode = vm.voiceSession::stop,
+                    smartDictationState = smartDictationState,
+                    onStartSmartDictation = vm.smartDictation::start,
+                    onStopSmartDictation = vm.smartDictation::stop,
+                    onCancelSmartDictation = vm.smartDictation::cancel,
+                    onAsrStatusChanged = vm.smartDictation::onAsrStatusChanged,
+                    onApplyDictationUndo = vm.smartDictation::applyUndo,
+                    onDismissDictationUndo = vm.smartDictation::dismissUndo,
+                    onDictationTextChanged = vm.smartDictation::onUserTextChanged,
+                    onConsumeDictationToast = vm.smartDictation::consumeToast,
                     state = inputState,
                     messageQueue = messageQueue,
                     onRemoveQueuedMessage = vm::removeQueuedMessage,
@@ -455,6 +471,7 @@ private fun ChatPageContent(
                             toaster.show("Please select a model first", type = ToastType.Error)
                             return@ChatInput
                         }
+                        vm.smartDictation.onMessageSent()
                         if (inputState.isEditing()) {
                             vm.clearVoiceTurn(conversation.id)
                             vm.handleMessageEdit(
@@ -473,6 +490,7 @@ private fun ChatPageContent(
                         inputState.clearInput()
                     },
                     onLongSendClick = {
+                        vm.smartDictation.onMessageSent()
                         vm.clearVoiceTurn(conversation.id)
                         if (inputState.isEditing()) {
                             vm.handleMessageEdit(

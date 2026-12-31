@@ -237,7 +237,7 @@ class SystemSpeechRecognizerController(
         }
     }
 
-    fun cancel() {
+    override fun cancel() {
         runOnMain {
             transcriptCallback = null
             try {

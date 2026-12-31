@@ -81,6 +81,7 @@ import me.rerere.hugeicons.stroke.Search01
 import me.rerere.hugeicons.stroke.Text
 import me.rerere.hugeicons.stroke.Tick02
 import me.rerere.hugeicons.stroke.Tools
+import me.rerere.hugeicons.stroke.Voice
 import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.Screen
 import io.github.esnihil.qloq.data.datastore.SettingsStore
@@ -943,6 +944,7 @@ fun ModelModalityTag(model: Model) {
                 imageVector = when (modality) {
                     Modality.TEXT -> HugeIcons.Text
                     Modality.IMAGE -> HugeIcons.Image03
+                    Modality.AUDIO -> HugeIcons.Voice
                 },
                 contentDescription = null,
                 modifier = Modifier
@@ -960,6 +962,7 @@ fun ModelModalityTag(model: Model) {
                 imageVector = when (modality) {
                     Modality.TEXT -> HugeIcons.Text
                     Modality.IMAGE -> HugeIcons.Image03
+                    Modality.AUDIO -> HugeIcons.Voice
                 },
                 contentDescription = null,
                 modifier = Modifier

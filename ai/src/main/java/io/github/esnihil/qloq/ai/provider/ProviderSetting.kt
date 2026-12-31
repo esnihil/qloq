@@ -48,6 +48,55 @@ val ProviderSetting.supportsBuiltInSearch: Boolean
         is ProviderSetting.Account -> true
     }
 
+private val GOOGLE_AUDIO_EXCLUDED_TOKENS = listOf("embedding", "imagen", "veo", "tts")
+private val OPENAI_AUDIO_EXCLUDED_TOKENS = listOf(
+    "embedding",
+    "imagen",
+    "veo",
+    "tts",
+    "whisper",
+    "transcribe",
+    "realtime",
+)
+private val CHAT_COMPLETIONS_AUDIO_TOKENS = listOf(
+    "gpt-4o-audio",
+    "gpt-4o-mini-audio",
+    "gpt-audio",
+    "gemini-2",
+    "gemini-3",
+    "voxtral",
+)
+
+/**
+ * Conservative capability check for sending direct audio input parts to [model] over [provider].
+ *
+ * Returns `false` for wire handlers that do not support audio content parts here (Claude, Grok,
+ * ChatGPT, and OpenAI Responses API) and for ambiguous text-only model IDs.
+ */
+fun supportsDirectAudioInput(provider: ProviderSetting, model: Model): Boolean {
+    val id = model.modelId.trim().lowercase()
+    return when (provider) {
+        is ProviderSetting.Claude,
+        is ProviderSetting.Grok,
+        is ProviderSetting.ChatGPT,
+        -> false
+
+        is ProviderSetting.Google -> {
+            if (GOOGLE_AUDIO_EXCLUDED_TOKENS.any { it in id }) return false
+            Modality.AUDIO in model.inputModalities || "gemini-" in id
+        }
+
+        is ProviderSetting.OpenAI -> {
+            if (provider.useResponseApi) return false
+            if (OPENAI_AUDIO_EXCLUDED_TOKENS.any { it in id }) return false
+            if (Modality.AUDIO in model.inputModalities) return true
+            CHAT_COMPLETIONS_AUDIO_TOKENS.any { it in id } ||
+                ("qwen" in id && "omni" in id) ||
+                ("mimo" in id && "omni" in id)
+        }
+    }
+}
+
 @Serializable
 sealed class ProviderSetting {
     abstract val id: Uuid

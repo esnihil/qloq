@@ -35,6 +35,8 @@ import io.github.esnihil.qloq.ai.ui.isEmptyInputMessage
 import io.github.esnihil.qloq.AppScope
 import io.github.esnihil.qloq.BuildConfig
 import io.github.esnihil.qloq.R
+import io.github.esnihil.qloq.ai.provider.ProviderManager
+import io.github.esnihil.qloq.data.ai.UsageRecorder
 import io.github.esnihil.qloq.data.datastore.Settings
 import io.github.esnihil.qloq.data.ai.tools.local.LocalToolOption
 import io.github.esnihil.qloq.data.datastore.SettingsStore
@@ -80,6 +82,8 @@ class ChatVM(
     private val backgroundShellManager: BackgroundShellManager,
     private val draftStore: ChatDraftStore,
     private val appScope: AppScope,
+    providerManager: ProviderManager,
+    usageRecorder: UsageRecorder,
 ) : ViewModel() {
     private val _conversationId: Uuid = Uuid.parse(id)
     val conversation: StateFlow<Conversation> = chatService.getConversationFlow(_conversationId)
@@ -96,6 +100,21 @@ class ChatVM(
     val voiceSession = VoiceSessionController(viewModelScope, context::getString) {
         chatService.enqueueVoiceMessage(_conversationId, it)
     }
+    val smartDictation = SmartDictationController(
+        scope = viewModelScope,
+        getSettings = { settings.value },
+        getConversation = { conversation.value },
+        getAssistant = { assistant.value },
+        getText = { inputState.textContent.text.toString() },
+        setText = { text, usedVoice ->
+            inputState.setMessageText(text)
+            inputState.usedVoiceDictation = usedVoice
+        },
+        directAudioCapture = AndroidDirectAudioCapture(context),
+        llmClient = ProviderSmartDictationLlmClient(providerManager, usageRecorder),
+        resolveString = context::getString,
+        getUsedVoiceDictation = { inputState.usedVoiceDictation },
+    )
     private val voiceAutoReadTracker = VoiceAutoReadTracker()
 
     fun markVoiceTurn(conversationId: Uuid = _conversationId) =
@@ -155,6 +174,7 @@ class ChatVM(
     }
 
     override fun onCleared() {
+        smartDictation.release()
         voiceSession.stop()
         flushDraft()
         super.onCleared()

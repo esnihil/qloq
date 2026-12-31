@@ -6,7 +6,7 @@ import java.io.ByteArrayOutputStream
  * 把 raw PCM16 little-endian 数据封装成最小 WAV (RIFF/WAVE/fmt/data)。
  * AudioRecord 输出的是裸 PCM, 只接受 WAV 的 HTTP 识别接口需要自己补头。
  */
-internal fun pcm16ToWav(
+fun pcm16ToWav(
     pcm: ByteArray,
     sampleRate: Int,
     channels: Int = 1,

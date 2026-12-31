@@ -36,10 +36,12 @@ import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.ArrowRight01
 import me.rerere.hugeicons.stroke.Heading
 import me.rerere.hugeicons.stroke.Idea01
+import me.rerere.hugeicons.stroke.Mic01
 import me.rerere.hugeicons.stroke.ScanText
 import me.rerere.hugeicons.stroke.Translate
 import io.github.esnihil.qloq.R
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_OCR_PROMPT
+import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_SMART_DICTATION_PROMPT
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_SUGGESTION_PROMPT
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_TITLE_PROMPT
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_TRANSLATION_PROMPT
@@ -156,6 +158,14 @@ private enum class PromptSlot(
         default = DEFAULT_OCR_PROMPT,
         get = { it.ocrPrompt },
         set = { settings, value -> settings.copy(ocrPrompt = value) },
+    ),
+    SMART_DICTATION(
+        icon = HugeIcons.Mic01,
+        title = R.string.setting_model_page_prompt_smart_dictation,
+        variables = R.string.setting_model_page_smart_dictation_prompt_desc,
+        default = DEFAULT_SMART_DICTATION_PROMPT,
+        get = { it.smartDictationPrompt },
+        set = { settings, value -> settings.copy(smartDictationPrompt = value) },
     ),
 }
 

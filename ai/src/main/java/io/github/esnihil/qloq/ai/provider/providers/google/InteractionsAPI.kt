@@ -1,27 +1,6 @@
 package io.github.esnihil.qloq.ai.provider.providers.google
 
 import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.channels.onFailure
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonArrayBuilder
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import io.github.esnihil.qloq.ai.core.MessageRole
 import io.github.esnihil.qloq.ai.core.ReasoningLevel
 import io.github.esnihil.qloq.ai.core.TokenUsage
@@ -54,6 +33,7 @@ import io.github.esnihil.qloq.ai.util.logResponseContent
 import io.github.esnihil.qloq.ai.util.mergeCustomBody
 import io.github.esnihil.qloq.ai.util.mergeCustomHeaders
 import io.github.esnihil.qloq.ai.util.parseErrorDetail
+import io.github.esnihil.qloq.ai.util.resolveAudioMimeType
 import io.github.esnihil.qloq.ai.util.stringSafe
 import io.github.esnihil.qloq.common.http.await
 import io.github.esnihil.qloq.common.http.jsonArrayOrNull
@@ -61,6 +41,27 @@ import io.github.esnihil.qloq.common.http.jsonObjectOrNull
 import io.github.esnihil.qloq.common.http.jsonPrimitiveOrNull
 import io.github.esnihil.qloq.common.http.sse.newEventSource
 import io.github.esnihil.qloq.common.http.stringOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.onFailure
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonArrayBuilder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -431,7 +432,7 @@ internal class InteractionsAPI(
         is UIMessagePart.Audio -> encodeBase64(false).getOrNull()?.let { base64Data ->
             buildJsonObject {
                 put("type", "audio")
-                put("mime_type", "audio/mp3")
+                put("mime_type", resolveAudioMimeType(url, mime))
                 put("data", base64Data)
             }
         }

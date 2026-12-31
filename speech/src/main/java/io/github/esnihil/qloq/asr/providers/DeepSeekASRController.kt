@@ -10,6 +10,13 @@ import android.media.MediaRecorder
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.esnihil.qloq.asr.ASRController
+import io.github.esnihil.qloq.asr.ASRProviderSetting
+import io.github.esnihil.qloq.asr.ASRState
+import io.github.esnihil.qloq.asr.ASRStatus
+import io.github.esnihil.qloq.asr.appendAmplitude
+import io.github.esnihil.qloq.asr.calculateRmsAmplitude
+import io.github.esnihil.qloq.asr.pcm16ToWav
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,13 +31,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import io.github.esnihil.qloq.asr.ASRController
-import io.github.esnihil.qloq.asr.ASRProviderSetting
-import io.github.esnihil.qloq.asr.ASRState
-import io.github.esnihil.qloq.asr.ASRStatus
-import io.github.esnihil.qloq.asr.appendAmplitude
-import io.github.esnihil.qloq.asr.calculateRmsAmplitude
-import io.github.esnihil.qloq.asr.pcm16ToWav
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -74,6 +74,9 @@ class DeepSeekASRController(
 
     // 同一时刻只跑一个上传, 保证结果按录音顺序拼接
     private var flushJob: Job? = null
+    private var stopJob: Job? = null
+
+    @Volatile private var sessionId = 0L
 
     private val bufferLock = Any()
     private var currentBuffer = ByteArrayOutputStream()
@@ -94,6 +97,7 @@ class DeepSeekASRController(
             return
         }
 
+        val activeSession = ++sessionId
         this.onTranscriptChange = onTranscriptChange
         synchronized(bufferLock) {
             currentBuffer = ByteArrayOutputStream()
@@ -101,6 +105,8 @@ class DeepSeekASRController(
         }
         completedTranscripts.clear()
         flushJob = null
+        stopJob?.cancel()
+        stopJob = null
 
         _state.update {
             ASRState(
@@ -108,38 +114,66 @@ class DeepSeekASRController(
                 isAvailable = true
             )
         }
-        startRecorder()
+        startRecorder(activeSession)
     }
 
     override fun stop() {
         if (_state.value.status != ASRStatus.Listening) return
+        val activeSession = sessionId
         val recorder = recorderJob
         _state.update { it.copy(status = ASRStatus.Stopping) }
 
-        scope.launch(Dispatchers.IO) {
+        stopJob?.cancel()
+        stopJob = scope.launch(Dispatchers.IO) {
             // 等录音循环真正退出, 确保最后一块 PCM 已写进缓冲区
             recorder?.cancelAndJoin()
             releaseRecorder()
             try {
                 flushJob?.join()
-                flushSegment()
-                _state.update { it.copy(status = ASRStatus.Idle) }
+                if (activeSession != sessionId) return@launch
+                flushSegment(activeSession)
+                if (activeSession == sessionId) {
+                    _state.update { it.copy(status = ASRStatus.Idle) }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Final flush failed", e)
-                setError(e.message ?: "DeepSeek ASR request failed")
+                setError(e.message ?: "DeepSeek ASR request failed", activeSession)
             }
         }
     }
 
-    override fun dispose() {
+    override fun cancel() {
+        sessionId++
+        onTranscriptChange = null
+        stopJob?.cancel()
+        stopJob = null
         recorderJob?.cancel()
         flushJob?.cancel()
+        flushJob = null
+        releaseRecorder()
+        synchronized(bufferLock) {
+            currentBuffer = ByteArrayOutputStream()
+        }
+        completedTranscripts.clear()
+        _state.update { ASRState(status = ASRStatus.Idle, isAvailable = true) }
+    }
+
+    override fun dispose() {
+        sessionId++
+        onTranscriptChange = null
+        stopJob?.cancel()
+        stopJob = null
+        recorderJob?.cancel()
+        flushJob?.cancel()
+        flushJob = null
         releaseRecorder()
         scope.cancel()
     }
 
     @SuppressLint("MissingPermission")
-    private fun startRecorder() {
+    private fun startRecorder(activeSession: Long) {
         recorderJob?.cancel()
         recorderJob = scope.launch(Dispatchers.IO) {
             val sampleRate = provider.sampleRate
@@ -177,7 +211,7 @@ class DeepSeekASRController(
                             val elapsed = SystemClock.elapsedRealtime() - segmentStartElapsedMs
                             currentBuffer.size() >= maxBytes || (segmentMs > 0 && elapsed >= segmentMs)
                         }
-                        if (shouldFlush) triggerFlush()
+                        if (shouldFlush) triggerFlush(activeSession)
                     } else if (read < 0) {
                         throw IllegalStateException("AudioRecord read error: $read")
                     }
@@ -185,7 +219,7 @@ class DeepSeekASRController(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.e(TAG, "Audio recording failed", e)
-                setError(e.message ?: "Audio recording failed")
+                setError(e.message ?: "Audio recording failed", activeSession)
             } finally {
                 runCatching { recorder.stop() }
                 runCatching { recorder.release() }
@@ -194,22 +228,28 @@ class DeepSeekASRController(
         }
     }
 
-    private fun triggerFlush() {
+    private fun triggerFlush(activeSession: Long) {
         if (flushJob?.isActive == true) return
         flushJob = scope.launch(Dispatchers.IO) {
-            runCatching { flushSegment() }
-                .onFailure { e ->
-                    Log.e(TAG, "Segment flush failed", e)
+            try {
+                flushSegment(activeSession)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Segment flush failed", e)
+                if (activeSession == sessionId) {
                     // 录音仍在继续, 只提示错误, 不切换状态
                     _state.update { it.copy(errorMessage = e.message ?: "DeepSeek ASR request failed") }
                 }
+            }
         }
     }
 
     /**
      * 取出当前缓冲区的 PCM 上传识别。锁内只做拷贝与重置, 网络请求不持锁, 避免阻塞录音。
      */
-    private suspend fun flushSegment() {
+    private suspend fun flushSegment(activeSession: Long) {
+        if (activeSession != sessionId) return
         val pcmBytes = synchronized(bufferLock) {
             if (currentBuffer.size() == 0) return
             val bytes = currentBuffer.toByteArray()
@@ -243,21 +283,28 @@ class DeepSeekASRController(
             }
         }
 
+        if (activeSession != sessionId) return
         if (text.isNotEmpty()) {
             completedTranscripts.add(text)
-            publishTranscript()
+            publishTranscript(activeSession)
         }
     }
 
-    private fun publishTranscript() {
+    private fun publishTranscript(activeSession: Long) {
+        if (activeSession != sessionId) return
         val transcript = completedTranscripts
             .filter { it.isNotBlank() }
             .joinToString(" ")
         _state.update { it.copy(transcript = transcript, errorMessage = null) }
-        scope.launch { onTranscriptChange?.invoke(transcript) }
+        scope.launch {
+            if (activeSession == sessionId) {
+                onTranscriptChange?.invoke(transcript)
+            }
+        }
     }
 
-    private fun setError(message: String) {
+    private fun setError(message: String, activeSession: Long = sessionId) {
+        if (activeSession != sessionId) return
         _state.update {
             it.copy(
                 status = ASRStatus.Error,

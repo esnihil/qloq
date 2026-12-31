@@ -598,6 +598,14 @@
   <string name="setting_asr_page_add_provider">Добавить поставщика ASR</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">Изменить поставщика ASR</string>
+  <string name="smart_dictation_transcribing">Расшифровка…</string>
+  <string name="smart_dictation_polishing">Обработка…</string>
+  <string name="smart_dictation_polished">Обработано</string>
+  <string name="smart_dictation_use_raw">Исходный текст</string>
+  <string name="smart_dictation_dismiss_undo">Скрыть отмену обработки</string>
+  <string name="smart_dictation_error_transcribe">Не удалось расшифровать диктовку</string>
+  <string name="smart_dictation_warning_polish">Не удалось обработать диктовку — сохранён исходный текст</string>
+  <string name="smart_dictation_error_recorder">Не удалось начать запись аудио</string>
   <string name="setting_display_page_amoled_dark_mode_desc">Использовать чёрный фон в тёмной теме, подходит для AMOLED-экранов</string>
   <string name="setting_display_page_amoled_dark_mode_title">AMOLED-тёмная тема</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">Автоматически сворачивать блок мышления после его завершения</string>
@@ -1626,6 +1634,7 @@
   <string name="stats_page_source_translation">Перевод</string>
   <string name="stats_page_source_memory">Память</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">Умная диктовка</string>
   <string name="assistant_page_memory_empty">Пока нет воспоминаний</string>
   <string name="assistant_page_memory_empty_hint">Ассистент будет запоминать то, что вы ему сообщаете, во время общения. Вы также можете нажать +, чтобы добавить воспоминание</string>
   <string name="assistant_page_memory_empty_disabled_hint">Память для этого ассистента отключена. Включите её, чтобы он запоминал то, что вы ему сообщаете</string>
@@ -1767,6 +1776,13 @@
   <string name="setting_model_page_memory_model">Модель консолидации памяти</string>
   <string name="setting_model_page_memory_model_desc">Модель, которая организует диалоги в долговременную память в фоновом режиме; если не задана, используется быстрая модель</string>
   <string name="setting_model_page_memory_model_follow_fast">Как у быстрой модели</string>
+  <string name="setting_smart_dictation_title">Умная диктовка</string>
+  <string name="setting_smart_dictation_desc">Использовать подключённую модель для прямой расшифровки аудио или автоматической очистки надиктованного текста</string>
+  <string name="setting_smart_dictation_model_title">Модель умной диктовки</string>
+  <string name="setting_smart_dictation_model_desc">Модель для прямой расшифровки аудио или очистки надиктованного текста; если не выбрана, используется быстрая или основная модель чата</string>
+  <string name="setting_smart_dictation_model_follow_fast">Как у быстрой / основной модели</string>
+  <string name="setting_model_page_prompt_smart_dictation">Умная диктовка</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">Системные инструкции для очистки надиктованной речи без ответов на вопросы и лишних комментариев</string>
   <string name="background_tasks_running">Фоновые задачи: %1$d в работе</string>
   <string name="background_tasks_title">Фоновые задачи</string>
   <string name="background_tasks_empty">В этом диалоге нет фоновых задач</string>

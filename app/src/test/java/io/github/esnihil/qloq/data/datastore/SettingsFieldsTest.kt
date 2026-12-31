@@ -2,23 +2,24 @@ package io.github.esnihil.qloq.data.datastore
 
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.descriptors.elementNames
 import io.github.esnihil.qloq.ai.core.ReasoningLevel
 import io.github.esnihil.qloq.ai.provider.ProviderSetting
 import io.github.esnihil.qloq.asr.ASRProviderSetting
-import io.github.esnihil.qloq.mediagen.provider.MediaGenerationProviderSetting
 import io.github.esnihil.qloq.data.ai.mcp.McpServerConfig
+import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_SMART_DICTATION_PROMPT
 import io.github.esnihil.qloq.data.model.Assistant
 import io.github.esnihil.qloq.data.model.Lorebook
 import io.github.esnihil.qloq.data.model.PromptInjection
 import io.github.esnihil.qloq.data.model.QuickMessage
 import io.github.esnihil.qloq.data.model.Tag
 import io.github.esnihil.qloq.data.sync.s3.S3Config
-import io.github.esnihil.qloq.ui.theme.CustomTheme
+import io.github.esnihil.qloq.mediagen.provider.MediaGenerationProviderSetting
 import io.github.esnihil.qloq.search.SearchCommonOptions
 import io.github.esnihil.qloq.search.SearchServiceOptions
 import io.github.esnihil.qloq.tts.provider.TTSProviderSetting
+import io.github.esnihil.qloq.ui.theme.CustomTheme
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -75,6 +76,9 @@ class SettingsFieldsTest {
         assertEquals(DEFAULT_ASSISTANT_ID, settings.assistantId)
         assertEquals(DEFAULT_SYSTEM_TTS_ID, settings.selectedTTSProviderId)
         assertEquals(null, settings.selectedASRProviderId)
+        assertEquals(true, settings.enableSmartDictation)
+        assertEquals(null, settings.smartDictationModelId)
+        assertEquals(DEFAULT_SMART_DICTATION_PROMPT, settings.smartDictationPrompt)
         assertEquals(null, settings.memoryModelId)
         assertEquals(false, settings.dynamicColor)
         assertEquals(false, settings.hasCompletedOnboarding)
@@ -96,6 +100,16 @@ class SettingsFieldsTest {
 
         assertFalse(SettingsStore.SELECTED_ASR_PROVIDER in preferences)
         assertEquals(null, preferences.toSettings().selectedASRProviderId)
+    }
+
+    @Test
+    fun `clearing smart dictation model removes its key`() {
+        val preferences = mutablePreferencesOf().apply { putSettings(SAMPLE) }
+
+        preferences.putSettings(SAMPLE.copy(smartDictationModelId = null), persisted = SAMPLE)
+
+        assertFalse(SettingsStore.SMART_DICTATION_MODEL in preferences)
+        assertEquals(null, preferences.toSettings().smartDictationModelId)
     }
 
     @Test
@@ -160,6 +174,9 @@ private val SAMPLE = Settings(
     defaultTTSPlaybackSpeed = 1.5f,
     asrProviders = listOf(ASRProviderSetting.OpenAIRealtime(id = id(11))),
     selectedASRProviderId = id(11),
+    enableSmartDictation = false,
+    smartDictationModelId = id(16),
+    smartDictationPrompt = "custom dictation prompt",
     modeInjections = listOf(PromptInjection.ModeInjection(id = id(14), name = "mode")),
     lorebooks = listOf(Lorebook(id = id(12), name = "lorebook")),
     quickMessages = listOf(QuickMessage(id = id(13), title = "hi")),
@@ -216,6 +233,9 @@ private val STORED_KEYS = setOf(
     "default_tts_playback_speed",
     "asr_providers",
     "selected_asr_provider",
+    "enable_smart_dictation",
+    "smart_dictation_model",
+    "smart_dictation_prompt",
     "web_server_enabled",
     "web_server_port",
     "web_server_jwt_enabled",

@@ -165,6 +165,9 @@ class SettingsStore internal constructor(
         // ASR
         val ASR_PROVIDERS = stringPreferencesKey("asr_providers")
         val SELECTED_ASR_PROVIDER = stringPreferencesKey("selected_asr_provider")
+        val ENABLE_SMART_DICTATION = booleanPreferencesKey("enable_smart_dictation")
+        val SMART_DICTATION_MODEL = stringPreferencesKey("smart_dictation_model")
+        val SMART_DICTATION_PROMPT = stringPreferencesKey("smart_dictation_prompt")
 
         // Web Server
         val WEB_SERVER_ENABLED = booleanPreferencesKey("web_server_enabled")

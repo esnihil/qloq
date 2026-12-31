@@ -114,6 +114,7 @@ import io.github.esnihil.qloq.qloq.design.QloqTheme
 import io.github.esnihil.qloq.qloq.discovery.ActiveToolsCounter
 import io.github.esnihil.qloq.qloq.discovery.ToolsQuickSheet
 import io.github.esnihil.qloq.qloq.voice.DictationActiveBar
+import io.github.esnihil.qloq.qloq.voice.DictationProcessingBar
 import io.github.esnihil.qloq.data.datastore.BackgroundEffectType
 import io.github.esnihil.qloq.data.datastore.Settings
 import io.github.esnihil.qloq.data.datastore.getQuickMessagesOfAssistant
@@ -135,6 +136,10 @@ import io.github.esnihil.qloq.ui.context.LocalASRState
 import io.github.esnihil.qloq.ui.context.LocalSettings
 import io.github.esnihil.qloq.ui.context.LocalToaster
 import io.github.esnihil.qloq.ui.hooks.ChatInputState
+import io.github.esnihil.qloq.ui.pages.chat.SmartDictationAsrBridge
+import io.github.esnihil.qloq.ui.pages.chat.SmartDictationMode
+import io.github.esnihil.qloq.ui.pages.chat.SmartDictationPhase
+import io.github.esnihil.qloq.ui.pages.chat.SmartDictationUiState
 import io.github.esnihil.qloq.ui.pages.chat.VoicePhase
 import io.github.esnihil.qloq.ui.pages.chat.VoiceSessionState
 import io.github.esnihil.qloq.ui.theme.GeistSansFontFamily
@@ -172,6 +177,15 @@ fun ChatInput(
     onStartVoiceMode: (() -> Unit)? = null,
     voiceState: VoiceSessionState = VoiceSessionState(),
     onStopVoiceMode: () -> Unit = {},
+    smartDictationState: SmartDictationUiState = SmartDictationUiState(),
+    onStartSmartDictation: (SmartDictationAsrBridge) -> Unit = {},
+    onStopSmartDictation: () -> Unit = {},
+    onCancelSmartDictation: () -> Unit = {},
+    onAsrStatusChanged: (ASRStatus) -> Unit = {},
+    onApplyDictationUndo: () -> Unit = {},
+    onDismissDictationUndo: () -> Unit = {},
+    onDictationTextChanged: (String) -> Unit = {},
+    onConsumeDictationToast: (Long) -> Unit = {},
     onUpdateSearch: ((enableWebSearch: Boolean, builtInSearch: Boolean) -> Unit)? = null,
     inputFocusRequester: FocusRequester? = null,
 ) {
@@ -220,21 +234,18 @@ fun ChatInput(
         )
     }
 
-    fun sendMessage() {
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-        if (loading && state.isEmpty()) onCancelClick() else onSendClick()
-    }
-
-    fun sendMessageWithoutAnswer() {
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-        if (loading && state.isEmpty()) onCancelClick() else onLongSendClick()
-    }
-
-    val unavailableMessage = stringResource(R.string.voice_dictation_unavailable)
     val asr = LocalASRState.current
     val asrState by asr.state.collectAsState()
+    val asrBridge = remember(asr) {
+        object : SmartDictationAsrBridge {
+            override val isAvailable: Boolean
+                get() = asr.state.value.isAvailable
+
+            override fun start(onTranscriptChange: (String) -> Unit) = asr.start(onTranscriptChange)
+            override fun stop() = asr.stop()
+            override fun cancel() = asr.cancel()
+        }
+    }
     val hapticFeedback = LocalHapticFeedback.current
     val soundEffectPlayer: SoundEffectPlayer = koinInject()
     LaunchedEffect(Unit) {
@@ -242,31 +253,35 @@ fun ChatInput(
     }
     val asrPermission = rememberPermissionState(PermissionRecordAudio)
     PermissionManager(permissionState = asrPermission)
-    var asrBaseText by remember { mutableStateOf("") }
     var pendingDictationStart by remember { mutableStateOf(false) }
 
+    val isRecordingAny = asrState.isRecording || smartDictationState.isRecordingDirectAudio
+    val isSendBlocked = isRecordingAny || smartDictationState.phase == SmartDictationPhase.Transcribing
+
+    fun sendMessage() {
+        if (isSendBlocked) return
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        if (loading && state.isEmpty()) onCancelClick() else onSendClick()
+    }
+
+    fun sendMessageWithoutAnswer() {
+        if (isSendBlocked) return
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        if (loading && state.isEmpty()) onCancelClick() else onLongSendClick()
+    }
+
     fun beginDictation() {
-        if (!asrState.isAvailable) {
-            toaster.show(
-                message = unavailableMessage,
-                type = ToastType.Warning,
-            )
-            return
-        }
-        asrBaseText = state.textContent.text.toString()
-        asr.start { transcript ->
-            val spacer = if (asrBaseText.isBlank() || transcript.isBlank()) "" else " "
-            state.setMessageText(asrBaseText + spacer + transcript)
-            if (transcript.isNotBlank()) {
-                state.usedVoiceDictation = true
-            }
-        }
+        onStartSmartDictation(asrBridge)
     }
 
     LaunchedEffect(state.textContent.text) {
-        if (state.textContent.text.isEmpty()) {
+        val currentText = state.textContent.text.toString()
+        if (currentText.isEmpty()) {
             state.usedVoiceDictation = false
         }
+        onDictationTextChanged(currentText)
     }
 
     LaunchedEffect(asrPermission.allRequiredPermissionsGranted, pendingDictationStart) {
@@ -277,6 +292,7 @@ fun ChatInput(
     }
 
     LaunchedEffect(asrState.status) {
+        onAsrStatusChanged(asrState.status)
         when (asrState.status) {
             ASRStatus.Listening -> {
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -291,10 +307,36 @@ fun ChatInput(
             else -> {}
         }
     }
+
+    var previousDirectAudioRecording by remember { mutableStateOf(false) }
+    LaunchedEffect(smartDictationState.phase, smartDictationState.mode) {
+        val nowDirectRecording = smartDictationState.isRecordingDirectAudio
+        if (nowDirectRecording && !previousDirectAudioRecording) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+            soundEffectPlayer.play(R.raw.asr_start)
+        } else if (!nowDirectRecording && previousDirectAudioRecording &&
+            smartDictationState.phase == SmartDictationPhase.Transcribing &&
+            smartDictationState.mode == SmartDictationMode.DirectAudio
+        ) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+            soundEffectPlayer.play(R.raw.asr_stop)
+        }
+        previousDirectAudioRecording = nowDirectRecording
+    }
+
     LaunchedEffect(asrState.errorMessage) {
         asrState.errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
             toaster.show(message = message, type = ToastType.Error)
         }
+    }
+
+    LaunchedEffect(smartDictationState.toast?.id) {
+        val toast = smartDictationState.toast ?: return@LaunchedEffect
+        toaster.show(
+            message = toast.message,
+            type = if (toast.isWarning) ToastType.Warning else ToastType.Error,
+        )
+        onConsumeDictationToast(toast.id)
     }
 
     Column(
@@ -343,6 +385,13 @@ fun ChatInput(
                         MediaFileInputRow(state = state)
                     }
 
+                    if (smartDictationState.undo != null) {
+                        SmartDictationUndoBanner(
+                            onUseRaw = onApplyDictationUndo,
+                            onDismiss = onDismissDictationUndo,
+                        )
+                    }
+
                     TextInputRow(
                         state = state,
                         assistant = assistant,
@@ -353,28 +402,51 @@ fun ChatInput(
                     )
 
                     // Keep screen on while streaming or dictating so audio capture is never cut off
-                    if (loading || asrState.isRecording) {
+                    if (loading || isRecordingAny || smartDictationState.isProcessing) {
                         KeepScreenOn()
                     }
 
+                    val actionBarMode = when {
+                        isRecordingAny -> ComposerActionBarMode.Recording
+                        smartDictationState.phase == SmartDictationPhase.Transcribing -> ComposerActionBarMode.Transcribing
+                        smartDictationState.phase == SmartDictationPhase.Polishing -> ComposerActionBarMode.Polishing
+                        else -> ComposerActionBarMode.Normal
+                    }
+
                     AnimatedContent(
-                        targetState = asrState.isRecording,
+                        targetState = actionBarMode,
                         transitionSpec = {
                             fadeIn() togetherWith fadeOut()
                         },
                         label = "ComposerActionRowMode",
-                    ) { isDictating ->
-                        if (isDictating) {
-                            DictationActiveBar(
-                                state = asrState,
-                                onStop = { asr.stop() },
-                                onCancel = {
-                                    asr.cancel()
-                                    state.usedVoiceDictation = false
-                                    state.setMessageText(asrBaseText)
+                    ) { mode ->
+                        when (mode) {
+                            ComposerActionBarMode.Recording -> DictationActiveBar(
+                                amplitudes = if (smartDictationState.isRecordingDirectAudio) {
+                                    smartDictationState.amplitudes
+                                } else {
+                                    asrState.amplitudes
                                 },
+                                isListening = if (smartDictationState.isRecordingDirectAudio) {
+                                    true
+                                } else {
+                                    asrState.status == ASRStatus.Listening
+                                },
+                                onStop = { onStopSmartDictation() },
+                                onCancel = { onCancelSmartDictation() },
                             )
-                        } else {
+
+                            ComposerActionBarMode.Transcribing -> DictationProcessingBar(
+                                label = stringResource(R.string.smart_dictation_transcribing),
+                                onCancel = { onCancelSmartDictation() },
+                            )
+
+                            ComposerActionBarMode.Polishing -> DictationProcessingBar(
+                                label = stringResource(R.string.smart_dictation_polishing),
+                                onCancel = { onCancelSmartDictation() },
+                            )
+
+                            ComposerActionBarMode.Normal -> {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -492,6 +564,7 @@ fun ChatInput(
                 }
             }
         }
+    }
 
     if (showReasoningPicker) {
         ReasoningPicker(
@@ -524,6 +597,71 @@ fun ChatInput(
         state = modelListState,
         onSelect = onUpdateChatModel,
     )
+}
+
+private enum class ComposerActionBarMode {
+    Normal,
+    Recording,
+    Transcribing,
+    Polishing,
+}
+
+@Composable
+private fun SmartDictationUndoBanner(
+    onUseRaw: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val tokens = QloqTheme.tokens
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = tokens.surfaceLayer2,
+        tonalElevation = 0.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.smart_dictation_polished),
+                fontFamily = GeistSansFontFamily,
+                fontSize = 12.sp,
+                color = tokens.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Surface(
+                onClick = onUseRaw,
+                shape = CircleShape,
+                color = tokens.surfaceLayer3,
+                tonalElevation = 0.dp,
+            ) {
+                Text(
+                    text = stringResource(R.string.smart_dictation_use_raw),
+                    fontFamily = GeistSansFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = tokens.textPrimary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = HugeIcons.Cancel01,
+                    contentDescription = stringResource(R.string.smart_dictation_dismiss_undo),
+                    tint = tokens.textSecondary,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable

@@ -65,6 +65,7 @@ import io.github.esnihil.qloq.ai.util.logRequestBody
 import io.github.esnihil.qloq.ai.util.mergeCustomBody
 import io.github.esnihil.qloq.ai.util.mergeCustomHeaders
 import io.github.esnihil.qloq.ai.util.removeElements
+import io.github.esnihil.qloq.ai.util.resolveAudioMimeType
 import io.github.esnihil.qloq.ai.util.stringSafe
 import io.github.esnihil.qloq.ai.util.logResponseContent
 import io.github.esnihil.qloq.common.http.await
@@ -822,7 +823,7 @@ class GoogleProvider(private val client: OkHttpClient, context: Context? = null)
             encodeBase64(false).getOrNull()?.let { base64Data ->
                 buildJsonObject {
                     put("inlineData", buildJsonObject {
-                        put("mimeType", "audio/mp3")
+                        put("mimeType", resolveAudioMimeType(url, mime))
                         put("data", base64Data)
                     })
                 }

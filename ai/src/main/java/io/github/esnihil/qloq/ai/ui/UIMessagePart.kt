@@ -1,10 +1,10 @@
 package io.github.esnihil.qloq.ai.ui
 
+import io.github.esnihil.qloq.ai.util.json
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import io.github.esnihil.qloq.ai.util.json
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -98,7 +98,8 @@ sealed class UIMessagePart {
     @SerialName("audio")
     data class Audio(
         val url: String,
-        override var metadata: JsonObject? = null
+        override var metadata: JsonObject? = null,
+        val mime: String? = null,
     ) : UIMessagePart()
 
     @Serializable

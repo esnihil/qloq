@@ -11,6 +11,13 @@ import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.esnihil.qloq.asr.ASRController
+import io.github.esnihil.qloq.asr.ASRProviderSetting
+import io.github.esnihil.qloq.asr.ASRState
+import io.github.esnihil.qloq.asr.ASRStatus
+import io.github.esnihil.qloq.asr.appendAmplitude
+import io.github.esnihil.qloq.asr.calculateRmsAmplitude
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,19 +30,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import io.github.esnihil.qloq.asr.ASRController
-import io.github.esnihil.qloq.asr.ASRProviderSetting
-import io.github.esnihil.qloq.asr.ASRState
-import io.github.esnihil.qloq.asr.ASRStatus
-import io.github.esnihil.qloq.asr.appendAmplitude
-import io.github.esnihil.qloq.asr.calculateRmsAmplitude
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSource
 import org.json.JSONArray
 import org.json.JSONObject
-import okio.BufferedSource
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.Collections
@@ -78,6 +79,9 @@ class StepASRController(
 
     // 同一时刻只允许一个 flush 协程在跑, 避免乱序拼结果
     private var flushJob: Job? = null
+    private var stopJob: Job? = null
+
+    @Volatile private var sessionId = 0L
 
     private val bufferLock = Any()
     private var currentBuffer = ByteArrayOutputStream()
@@ -95,6 +99,7 @@ class StepASRController(
             return
         }
 
+        val activeSession = ++sessionId
         this.onTranscriptChange = onTranscriptChange
         synchronized(bufferLock) {
             currentBuffer = ByteArrayOutputStream()
@@ -102,6 +107,8 @@ class StepASRController(
         }
         completedTranscripts.clear()
         flushJob = null
+        stopJob?.cancel()
+        stopJob = null
 
         // Step 是 HTTP 一次性接口, 没有 WebSocket 连接阶段, 直接进入 Listening
         _state.update {
@@ -110,38 +117,68 @@ class StepASRController(
                 isAvailable = true
             )
         }
-        startRecorder()
+        startRecorder(activeSession)
     }
 
     override fun stop() {
+        val activeSession = sessionId
         recorderJob?.cancel()
         releaseRecorder()
         _state.update { it.copy(status = ASRStatus.Stopping) }
 
         // 把剩余 PCM 做最后一次 flush, 完成后切回 Idle
-        scope.launch(Dispatchers.IO) {
+        stopJob?.cancel()
+        stopJob = scope.launch(Dispatchers.IO) {
             try {
                 // 等当前正在跑的 flushJob 完成, 避免并发 flush 导致缓冲区竞争
                 flushJob?.join()
-                flushSegment()
+                if (activeSession != sessionId) return@launch
+                flushSegment(activeSession)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Final flush failed", e)
-                setError(e.message ?: "Step ASR final flush failed")
+                setError(e.message ?: "Step ASR final flush failed", activeSession)
             } finally {
-                _state.update { it.copy(status = ASRStatus.Idle) }
+                if (activeSession == sessionId) {
+                    _state.update {
+                        if (it.status == ASRStatus.Error) it else it.copy(status = ASRStatus.Idle)
+                    }
+                }
             }
         }
     }
 
-    override fun dispose() {
+    override fun cancel() {
+        sessionId++
+        onTranscriptChange = null
+        stopJob?.cancel()
+        stopJob = null
         recorderJob?.cancel()
         flushJob?.cancel()
+        flushJob = null
+        releaseRecorder()
+        synchronized(bufferLock) {
+            currentBuffer = ByteArrayOutputStream()
+        }
+        completedTranscripts.clear()
+        _state.update { ASRState(status = ASRStatus.Idle, isAvailable = true) }
+    }
+
+    override fun dispose() {
+        sessionId++
+        onTranscriptChange = null
+        stopJob?.cancel()
+        stopJob = null
+        recorderJob?.cancel()
+        flushJob?.cancel()
+        flushJob = null
         releaseRecorder()
         scope.cancel()
     }
 
     @SuppressLint("MissingPermission")
-    private fun startRecorder() {
+    private fun startRecorder(activeSession: Long) {
         recorderJob?.cancel()
         recorderJob = scope.launch(Dispatchers.IO) {
             val sampleRate = provider.sampleRate
@@ -185,27 +222,34 @@ class StepASRController(
 
                         if (shouldFlush) {
                             // 用单独协程异步 flush, 不阻塞录音主循环
-                            triggerFlush()
+                            triggerFlush(activeSession)
                         }
                     } else if (read < 0) {
                         throw IllegalStateException("AudioRecord read error: $read")
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Audio recording failed", e)
-                setError(e.message ?: "Audio recording failed")
+                setError(e.message ?: "Audio recording failed", activeSession)
             } finally {
                 releaseRecorder()
             }
         }
     }
 
-    private fun triggerFlush() {
+    private fun triggerFlush(activeSession: Long) {
         // 同一时刻只跑一个 flush, 避免后发先至导致结果乱序
         if (flushJob?.isActive == true) return
         flushJob = scope.launch(Dispatchers.IO) {
-            runCatching { flushSegment() }
-                .onFailure { Log.e(TAG, "Segment flush failed", it) }
+            try {
+                flushSegment(activeSession)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Segment flush failed", e)
+            }
         }
     }
 
@@ -215,7 +259,8 @@ class StepASRController(
      *
      * 在 bufferLock 内拷贝出 PCM 并立刻重置缓冲区, 不持有锁等待网络, 避免阻塞录音写。
      */
-    private suspend fun flushSegment() {
+    private suspend fun flushSegment(activeSession: Long) {
+        if (activeSession != sessionId) return
         val pcmBytes = synchronized(bufferLock) {
             if (currentBuffer.size() == 0) return
             val bytes = currentBuffer.toByteArray()
@@ -271,17 +316,19 @@ class StepASRController(
             .post(body.toString().toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
-        val text = executeWithRetry(request).trim()
+        val text = executeWithRetry(request, activeSession).trim()
 
+        if (activeSession != sessionId) return
         if (text.isNotEmpty()) {
             completedTranscripts.add(text)
-            publishTranscript()
+            publishTranscript(activeSession)
         }
     }
 
-    private suspend fun executeWithRetry(request: Request): String {
+    private suspend fun executeWithRetry(request: Request, activeSession: Long): String {
         var lastError: IOException? = null
         for (attempt in 1..MAX_RETRY) {
+            if (activeSession != sessionId) throw CancellationException("ASR session cancelled")
             try {
                 return withContext(Dispatchers.IO) {
                     httpClient.newCall(request).execute().use { resp ->
@@ -414,15 +461,21 @@ class StepASRController(
         return json.optString("message", fallback)
     }
 
-    private fun publishTranscript() {
+    private fun publishTranscript(activeSession: Long) {
+        if (activeSession != sessionId) return
         val transcript = completedTranscripts
             .filter { it.isNotBlank() }
             .joinToString(" ")
         _state.update { it.copy(transcript = transcript, errorMessage = null) }
-        scope.launch { onTranscriptChange?.invoke(transcript) }
+        scope.launch {
+            if (activeSession == sessionId) {
+                onTranscriptChange?.invoke(transcript)
+            }
+        }
     }
 
-    private fun setError(message: String) {
+    private fun setError(message: String, activeSession: Long = sessionId) {
+        if (activeSession != sessionId) return
         _state.update {
             it.copy(
                 status = ASRStatus.Error,

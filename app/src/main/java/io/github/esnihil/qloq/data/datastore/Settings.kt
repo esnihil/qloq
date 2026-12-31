@@ -1,14 +1,11 @@
 package io.github.esnihil.qloq.data.datastore
 
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import io.github.esnihil.qloq.ai.core.ReasoningLevel
 import io.github.esnihil.qloq.ai.provider.ProviderSetting
 import io.github.esnihil.qloq.asr.ASRProviderSetting
-import io.github.esnihil.qloq.mediagen.provider.MediaGenerationProviderSetting
 import io.github.esnihil.qloq.data.ai.mcp.McpServerConfig
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_OCR_PROMPT
+import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_SMART_DICTATION_PROMPT
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_SUGGESTION_PROMPT
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_TITLE_PROMPT
 import io.github.esnihil.qloq.data.ai.prompts.DEFAULT_TRANSLATION_PROMPT
@@ -19,10 +16,14 @@ import io.github.esnihil.qloq.data.model.PromptInjection
 import io.github.esnihil.qloq.data.model.QuickMessage
 import io.github.esnihil.qloq.data.model.Tag
 import io.github.esnihil.qloq.data.sync.s3.S3Config
-import io.github.esnihil.qloq.ui.theme.CustomTheme
+import io.github.esnihil.qloq.mediagen.provider.MediaGenerationProviderSetting
 import io.github.esnihil.qloq.search.SearchCommonOptions
 import io.github.esnihil.qloq.search.SearchServiceOptions
 import io.github.esnihil.qloq.tts.provider.TTSProviderSetting
+import io.github.esnihil.qloq.ui.theme.CustomTheme
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlin.uuid.Uuid
 
 @Serializable
@@ -75,6 +76,9 @@ data class Settings(
     val defaultTTSPlaybackSpeed: Float = 1.0f,
     val asrProviders: List<ASRProviderSetting> = emptyList(),
     val selectedASRProviderId: Uuid? = null,
+    val enableSmartDictation: Boolean = true,
+    val smartDictationModelId: Uuid? = null,
+    val smartDictationPrompt: String = DEFAULT_SMART_DICTATION_PROMPT,
     val modeInjections: List<PromptInjection.ModeInjection> = DEFAULT_MODE_INJECTIONS,
     val lorebooks: List<Lorebook> = emptyList(),
     val quickMessages: List<QuickMessage> = emptyList(),

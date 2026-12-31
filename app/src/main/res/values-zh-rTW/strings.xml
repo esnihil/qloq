@@ -598,6 +598,14 @@
   <string name="setting_asr_page_add_provider">新增 ASR 供應商</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">編輯 ASR 供應商</string>
+  <string name="smart_dictation_transcribing">正在轉錄…</string>
+  <string name="smart_dictation_polishing">正在潤飾…</string>
+  <string name="smart_dictation_polished">已潤飾</string>
+  <string name="smart_dictation_use_raw">使用原文</string>
+  <string name="smart_dictation_dismiss_undo">關閉潤飾復原</string>
+  <string name="smart_dictation_error_transcribe">無法轉錄聽寫內容</string>
+  <string name="smart_dictation_warning_polish">無法潤飾聽寫內容 — 已保留原文</string>
+  <string name="smart_dictation_error_recorder">無法啟動錄音</string>
   <string name="setting_display_page_amoled_dark_mode_desc">在暗色主題中使用純黑背景，適合 AMOLED 螢幕</string>
   <string name="setting_display_page_amoled_dark_mode_title">AMOLED 暗色模式</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">思考完成自動折疊思考內容</string>
@@ -1624,6 +1632,7 @@
   <string name="stats_page_source_translation">翻譯</string>
   <string name="stats_page_source_memory">記憶</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">智慧聽寫</string>
   <string name="assistant_page_memory_empty">尚無記憶</string>
   <string name="assistant_page_memory_empty_hint">助理會在聊天時記住你告訴它的內容。你也可以輕觸 + 新增一則記憶</string>
   <string name="assistant_page_memory_empty_disabled_hint">此助理的記憶功能已關閉。開啟後，它就能記住你告訴它的內容</string>
@@ -1765,6 +1774,13 @@
   <string name="setting_model_page_memory_model">記憶整理模型</string>
   <string name="setting_model_page_memory_model_desc">用於在背景將對話整理為長期記憶的模型；未設定時會使用快速模型</string>
   <string name="setting_model_page_memory_model_follow_fast">跟隨快速模型</string>
+  <string name="setting_smart_dictation_title">智慧聽寫</string>
+  <string name="setting_smart_dictation_desc">使用已連線的模型直接轉錄音訊或自動整理聽寫文字</string>
+  <string name="setting_smart_dictation_model_title">智慧聽寫模型</string>
+  <string name="setting_smart_dictation_model_desc">用於直接轉錄音訊或整理聽寫文字的模型；未設定時會跟隨快速模型或預設聊天模型</string>
+  <string name="setting_smart_dictation_model_follow_fast">跟隨快速 / 預設模型</string>
+  <string name="setting_model_page_prompt_smart_dictation">智慧聽寫</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">用於整理聽寫語音的系統指令，不會回答問題或新增評論</string>
   <string name="background_tasks_running">背景任務：%1$d 個執行中</string>
   <string name="background_tasks_title">背景任務</string>
   <string name="background_tasks_empty">此對話中沒有背景任務</string>

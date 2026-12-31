@@ -598,6 +598,14 @@
   <string name="setting_asr_page_add_provider">ASRプロバイダーを追加</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">ASRプロバイダーを編集</string>
+  <string name="smart_dictation_transcribing">文字起こし中…</string>
+  <string name="smart_dictation_polishing">推敲中…</string>
+  <string name="smart_dictation_polished">推敲済み</string>
+  <string name="smart_dictation_use_raw">原文を使う</string>
+  <string name="smart_dictation_dismiss_undo">推敲の取り消しを閉じる</string>
+  <string name="smart_dictation_error_transcribe">音声入力を文字起こしできませんでした</string>
+  <string name="smart_dictation_warning_polish">音声入力を推敲できませんでした — 原文を保持しました</string>
+  <string name="smart_dictation_error_recorder">録音を開始できませんでした</string>
   <string name="setting_display_page_amoled_dark_mode_desc">ダークテーマで純粋な黒色背景を使用、AMOLED画面に適しています</string>
   <string name="setting_display_page_amoled_dark_mode_title">AMOLED ダークモード</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">思考が完了したら思考内容を自動的に折りたたむ</string>
@@ -1626,6 +1634,7 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="stats_page_source_translation">翻訳</string>
   <string name="stats_page_source_memory">記憶</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">スマートディクテーション</string>
   <string name="assistant_page_memory_empty">まだ記憶がありません</string>
   <string name="assistant_page_memory_empty_hint">チャット中に伝えた内容をアシスタントが記憶します。+ をタップして追加することもできます</string>
   <string name="assistant_page_memory_empty_disabled_hint">このアシスタントの記憶はオフになっています。オンにすると、伝えた内容を記憶できるようになります</string>
@@ -1767,6 +1776,13 @@ mDNSアドレス: .localホスト名を使用し、IPを知らなくても同じ
   <string name="setting_model_page_memory_model">記憶整理モデル</string>
   <string name="setting_model_page_memory_model_desc">バックグラウンドで会話を長期記憶に整理するために使用されるモデル。未設定の場合は高速モデルを使用します</string>
   <string name="setting_model_page_memory_model_follow_fast">高速モデルと同じ</string>
+  <string name="setting_smart_dictation_title">スマートディクテーション</string>
+  <string name="setting_smart_dictation_desc">接続中のモデルを使って音声を直接文字起こししたり、入力されたテキストを自動で整えたりします</string>
+  <string name="setting_smart_dictation_model_title">スマートディクテーション用モデル</string>
+  <string name="setting_smart_dictation_model_desc">音声の直接文字起こしや音声入力テキストの整形に使用されるモデル。未設定の場合は高速モデルまたはデフォルトのチャットモデルを使用します</string>
+  <string name="setting_smart_dictation_model_follow_fast">高速 / デフォルトモデルに従う</string>
+  <string name="setting_model_page_prompt_smart_dictation">スマートディクテーション</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">質問への回答やコメントを追加せずに、音声入力のテキストを整えるためのシステム指示</string>
   <string name="background_tasks_running">バックグラウンドタスク: %1$d件実行中</string>
   <string name="background_tasks_title">バックグラウンドタスク</string>
   <string name="background_tasks_empty">この会話にはバックグラウンドタスクはありません</string>

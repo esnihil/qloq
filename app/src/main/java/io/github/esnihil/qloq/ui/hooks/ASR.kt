@@ -110,12 +110,8 @@ private class CustomAsrStateImpl(
 
     override fun cancel() {
         val active = controller
-        if (active is SystemSpeechRecognizerController) {
-            active.cancel()
-        } else {
-            active?.stop()
-            audioManager.abandonAudioFocusRequest(audioFocusRequest)
-        }
+        active?.cancel()
+        audioManager.abandonAudioFocusRequest(audioFocusRequest)
     }
 
     override fun cleanup() {

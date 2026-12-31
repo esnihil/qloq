@@ -597,6 +597,14 @@
   <string name="setting_asr_page_add_provider">ASR-Anbieter hinzufügen</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">ASR-Anbieter bearbeiten</string>
+  <string name="smart_dictation_transcribing">Wird transkribiert…</string>
+  <string name="smart_dictation_polishing">Wird überarbeitet…</string>
+  <string name="smart_dictation_polished">Überarbeitet</string>
+  <string name="smart_dictation_use_raw">Rohtext verwenden</string>
+  <string name="smart_dictation_dismiss_undo">Rückgängig-Hinweis schließen</string>
+  <string name="smart_dictation_error_transcribe">Diktat konnte nicht transkribiert werden</string>
+  <string name="smart_dictation_warning_polish">Diktat konnte nicht überarbeitet werden – Rohtext beibehalten</string>
+  <string name="smart_dictation_error_recorder">Audioaufnahme konnte nicht gestartet werden</string>
   <string name="setting_display_page_amoled_dark_mode_desc">Im dunklen Design einen rein schwarzen Hintergrund verwenden, geeignet für AMOLED-Bildschirme</string>
   <string name="setting_display_page_amoled_dark_mode_title">AMOLED-Dunkelmodus</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">Denkinhalt nach Abschluss des Denkens automatisch einklappen</string>
@@ -1590,6 +1598,7 @@
   <string name="stats_page_source_translation">Übersetzung</string>
   <string name="stats_page_source_memory">Erinnerung</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">Intelligentes Diktat</string>
   <string name="image_preview_saving">Wird gespeichert…</string>
   <string name="workspace_ssh_editor_title_edit">SSH-Verbindung bearbeiten</string>
   <string name="workspace_ssh_editor_save">Speichern</string>
@@ -1768,6 +1777,13 @@
   <string name="setting_model_page_memory_model">Erinnerungskonsolidierungsmodell</string>
   <string name="setting_model_page_memory_model_desc">Modell, das Konversationen im Hintergrund in langfristige Erinnerungen organisiert; verwendet das schnelle Modell, wenn nicht festgelegt</string>
   <string name="setting_model_page_memory_model_follow_fast">Wie das schnelle Modell</string>
+  <string name="setting_smart_dictation_title">Intelligentes Diktat</string>
+  <string name="setting_smart_dictation_desc">Verwende dein verbundenes Modell, um Audio direkt zu transkribieren oder diktierte Texte automatisch zu bereinigen</string>
+  <string name="setting_smart_dictation_model_title">Modell für intelligentes Diktat</string>
+  <string name="setting_smart_dictation_model_desc">Modell für direkte Audiotranskription oder das Bereinigen diktierter Texte; verwendet das schnelle oder Standard-Chatmodell, wenn nicht festgelegt</string>
+  <string name="setting_smart_dictation_model_follow_fast">Wie schnelles / Standardmodell</string>
+  <string name="setting_model_page_prompt_smart_dictation">Intelligentes Diktat</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">Systemanweisungen zum Bereinigen diktierter Sprache, ohne Fragen zu beantworten oder Kommentare hinzuzufügen</string>
   <string name="background_tasks_running">Hintergrundaufgaben: %1$d laufen</string>
   <string name="background_tasks_title">Hintergrundaufgaben</string>
   <string name="background_tasks_empty">Keine Hintergrundaufgaben in dieser Unterhaltung</string>

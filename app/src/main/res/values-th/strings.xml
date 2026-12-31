@@ -634,6 +634,14 @@
   <string name="setting_asr_page_add_provider">เพิ่มผู้ให้บริการ ASR</string>
   <string name="setting_asr_page_default_name">ASR</string>
   <string name="setting_asr_page_edit_provider">แก้ไขผู้ให้บริการ ASR</string>
+  <string name="smart_dictation_transcribing">กำลังถอดเสียง…</string>
+  <string name="smart_dictation_polishing">กำลังขัดเกลา…</string>
+  <string name="smart_dictation_polished">ขัดเกลาแล้ว</string>
+  <string name="smart_dictation_use_raw">ใช้ข้อความดิบ</string>
+  <string name="smart_dictation_dismiss_undo">ปิดตัวเลือกเลิกทำการขัดเกลา</string>
+  <string name="smart_dictation_error_transcribe">ไม่สามารถถอดเสียงจากการพูดได้</string>
+  <string name="smart_dictation_warning_polish">ไม่สามารถขัดเกลาข้อความได้ — เก็บข้อความดิบไว้</string>
+  <string name="smart_dictation_error_recorder">ไม่สามารถเริ่มบันทึกเสียงได้</string>
   <string name="setting_display_page_amoled_dark_mode_desc">ใช้พื้นหลังสีดำสนิทในธีมมืด เหมาะสำหรับหน้าจอ AMOLED</string>
   <string name="setting_display_page_amoled_dark_mode_title">โหมดมืด AMOLED</string>
   <string name="setting_display_page_auto_collapse_thinking_desc">ยุบเนื้อหาการคิดอัตโนมัติเมื่อการคิดเสร็จสิ้น</string>
@@ -1591,6 +1599,7 @@
   <string name="stats_page_source_translation">การแปล</string>
   <string name="stats_page_source_memory">ความจำ</string>
   <string name="stats_page_source_ocr">OCR</string>
+  <string name="stats_page_source_smart_dictation">การพิมพ์ด้วยเสียงอัจฉริยะ</string>
   <string name="image_preview_saving">กำลังบันทึก…</string>
   <string name="image_preview_saved">บันทึกภาพแล้ว</string>
   <string name="setting_provider_page_account">บัญชี</string>
@@ -1810,6 +1819,13 @@
   <string name="setting_model_page_memory_model">โมเดลการรวมความจำ</string>
   <string name="setting_model_page_memory_model_desc">โมเดลที่ใช้จัดระเบียบบทสนทนาให้เป็นความจำระยะยาวในเบื้องหลัง จะใช้โมเดลแบบเร็วเมื่อไม่ได้ตั้งค่า</string>
   <string name="setting_model_page_memory_model_follow_fast">เหมือนกับโมเดลแบบเร็ว</string>
+  <string name="setting_smart_dictation_title">การพิมพ์ด้วยเสียงอัจฉริยะ</string>
+  <string name="setting_smart_dictation_desc">ใช้โมเดลที่เชื่อมต่อเพื่อถอดเสียงโดยตรงหรือปรับแต่งข้อความจากการพูดให้อัตโนมัติ</string>
+  <string name="setting_smart_dictation_model_title">โมเดลการพิมพ์ด้วยเสียงอัจฉริยะ</string>
+  <string name="setting_smart_dictation_model_desc">โมเดลที่ใช้สำหรับถอดเสียงโดยตรงหรือปรับแต่งข้อความจากการพูด จะใช้โมเดลแบบเร็วหรือโมเดลแชทเริ่มต้นหากไม่ได้ตั้งค่า</string>
+  <string name="setting_smart_dictation_model_follow_fast">ใช้ตามโมเดลแบบเร็ว / เริ่มต้น</string>
+  <string name="setting_model_page_prompt_smart_dictation">การพิมพ์ด้วยเสียงอัจฉริยะ</string>
+  <string name="setting_model_page_smart_dictation_prompt_desc">คำสั่งระบบสำหรับปรับแต่งข้อความจากการพูดโดยไม่ตอบคำถามหรือเพิ่มความเห็น</string>
   <string name="background_tasks_running">งานเบื้องหลัง: %1$d รายการกำลังทำงาน</string>
   <string name="background_tasks_title">งานเบื้องหลัง</string>
   <string name="background_tasks_empty">ไม่มีงานเบื้องหลังในบทสนทนานี้</string>

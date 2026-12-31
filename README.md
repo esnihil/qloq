@@ -45,7 +45,9 @@ Key changes specific to Qloq in this repository:
 - **Custom typography:** Pairs **Instrument Serif** (wordmark and editorial headings), **Geist Sans** (UI and chat), and **JetBrains Mono** (code blocks).
 - **Guided 3-step onboarding flow:** Walks through provider setup, on-device tools, and choosing between Minimalist or Action Cards home layouts.
 - **Discovery & navigation UX:** Home capability action cards, a Tools quick sheet, and pull-down-to-search.
-- **Native voice input:** Default Android `SpeechRecognizer` dictation with a live monochrome waveform and optional auto-read replies.
+- **Hybrid Smart Dictation:** Supports direct audio input on compatible models, live monochrome waveform, optional LLM dictation polish with one-tap undo, Android `SpeechRecognizer` and multi-provider ASR support, plus optional auto-read replies.
+- **Matte fade-out edges & Material 3 Expressive polish:** Replaces real-time blur with borderless matte edge fades for smooth scrolling, paired with Material 3 Expressive loading indicators (`ContainedLoadingIndicator`, `LinearWavyProgressIndicator`), `MaterialShapes` morphing badges, hollow progressive reasoning-depth icons, full-color AI brand logos, expressive spring motion, native overscroll stretch, and tactile haptics.
+- **Exact IME bottom-lock scrolling & clean startup:** Synchronous zero-drift keyboard bottom lock when at the end of a chat (without disturbing mid-chat reading), full-row collapsible matte translation cards, and a settings-gated splash screen that prevents route flicker on launch.
 - **Open-Source Licenses & Credits screen:** Dedicated in-app screen listing upstream RikkaHub attribution and third-party notices.
 - **No remote APK self-update checks:** `UpdateChecker` is stubbed out so the app never phones home to prompt for external APKs.
 - **Independent identity:** Separate application ID (`io.github.esnihil.qloq`), storage identifiers, and MCP OAuth client metadata (`docs/oauth/client.json`).
@@ -65,7 +67,7 @@ Key changes specific to Qloq in this repository:
 ## Tech Stack
 
 - **Language & Concurrency:** Kotlin, Coroutines & Flow
-- **UI & Navigation:** Jetpack Compose, Navigation 3, Coil
+- **UI & Navigation:** Jetpack Compose, Material 3 Expressive (`graphics-shapes`), Navigation 3, Coil
 - **Architecture & DI:** Koin, Room, DataStore Preferences, Paging 3
 - **Networking & Serialization:** OkHttp, Ktor, Retrofit, `kotlinx.serialization`
 - **Rich Rendering & Tooling:** BetterText (Markdown / JLatexMath / Highlight), Termux `terminal-emulator` core, QuickJS

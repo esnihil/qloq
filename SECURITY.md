@@ -19,7 +19,7 @@ Submit a private report via GitHub Security Advisories:
 
 Include as much detail as possible to help reproduce and assess the issue:
 
-- Affected version (e.g., `v1.1.0`), build flavor (`github` or `play`), and Android version
+- Affected version (e.g., `v1.1.1`), build flavor (`github` or `play`), and Android version
 - Steps to reproduce or proof-of-concept
 - Potential impact and any suggested mitigation
 
@@ -40,4 +40,4 @@ Qloq's `network_security_config.xml` intentionally permits cleartext HTTP and tr
 
 ## Response Timeline
 
-We aim to acknowledge new private advisories and share an initial assessment **within 7 days**. Coordinated disclosure timing will be agreed upon once a fix is ready.
+Qloq is maintained on a volunteer, best-effort basis. We review private advisories as soon as availability allows, without a guaranteed response SLA, and will coordinate disclosure timing once a fix is ready.

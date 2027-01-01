@@ -9,16 +9,16 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import io.github.esnihil.qloq.R
+import io.github.esnihil.qloq.WEB_SERVER_NOTIFICATION_CHANNEL_ID
+import io.github.esnihil.qloq.data.datastore.SettingsStore
+import io.github.esnihil.qloq.web.WebServerManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import io.github.esnihil.qloq.R
-import io.github.esnihil.qloq.WEB_SERVER_NOTIFICATION_CHANNEL_ID
-import io.github.esnihil.qloq.data.datastore.SettingsStore
-import io.github.esnihil.qloq.web.WebServerManager
 import org.koin.android.ext.android.inject
 
 private const val TAG = "WebServerService"
@@ -45,7 +45,7 @@ class WebServerService : Service() {
         when (intent?.action) {
             ACTION_START -> {
                 val port = intent.getIntExtra(EXTRA_PORT, 8080)
-                val localhostOnly = intent.getBooleanExtra(EXTRA_LOCALHOST_ONLY, false)
+                val localhostOnly = intent.getBooleanExtra(EXTRA_LOCALHOST_ONLY, true)
                 if (!startForegroundCompat()) {
                     stopSelf()
                     return START_NOT_STICKY

@@ -12,6 +12,7 @@
       --bg: #000000;
       --surface: #121214;
       --surface-hover: #1e1e21;
+      --border: #222226;
       --text: #ececec;
       --text-secondary: #9a9aa3;
       --text-muted: #6b6b73;
@@ -33,14 +34,25 @@
     body {
       min-height: 100vh;
       display: flex;
-      align-items: center;
       justify-content: center;
-      padding: 32px 20px;
+      padding: 48px 20px;
     }
 
     main {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: var(--surface);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
     }
 
     h1 {
@@ -54,7 +66,7 @@
     }
 
     .tagline {
-      margin: 0 0 32px;
+      margin: 0 0 28px;
       font-size: 1.05rem;
       line-height: 1.55;
       color: var(--text-secondary);
@@ -92,9 +104,55 @@
       font-size: 1.05rem;
     }
 
-    footer {
+    section {
+      margin-bottom: 24px;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background-color: var(--surface);
+    }
+
+    h2 {
+      margin: 0 0 10px;
       font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    section p,
+    section li {
+      margin: 0;
+      font-size: 0.93rem;
       line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    section ul {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    section strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86em;
+      color: var(--text);
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.65;
       color: var(--text-muted);
     }
 
@@ -111,16 +169,17 @@
 </head>
 <body>
   <main>
+    <p class="eyebrow">Current release &middot; v1.1.1 &middot; Android 8.0+</p>
     <h1>Qloq</h1>
     <p class="tagline">A minimal, edge-to-edge monochrome Android AI &amp; MCP client built with Jetpack Compose.</p>
 
     <nav aria-label="Primary links">
-      <a href="https://github.com/esnihil/qloq">
-        <span>GitHub Repository</span>
+      <a href="https://github.com/esnihil/qloq/releases/tag/v1.1.1">
+        <span>Download v1.1.1</span>
         <span class="arrow" aria-hidden="true">&rarr;</span>
       </a>
-      <a href="https://github.com/esnihil/qloq/releases">
-        <span>Latest Releases</span>
+      <a href="https://github.com/esnihil/qloq">
+        <span>GitHub Repository</span>
         <span class="arrow" aria-hidden="true">&rarr;</span>
       </a>
       <a href="https://github.com/esnihil/qloq#privacy--permissions">
@@ -129,8 +188,36 @@
       </a>
     </nav>
 
+    <section aria-labelledby="highlights-heading">
+      <h2 id="highlights-heading">Core Highlights</h2>
+      <ul>
+        <li><strong>Monochrome Material 3 Expressive:</strong> Light, Standard Dark (<code>#0E0E10</code>), and Pure AMOLED Black (<code>#000000</code>) themes with matte edge fades.</li>
+        <li><strong>Multi-Provider &amp; MCP:</strong> OpenAI, Anthropic, Gemini, and OpenAI-compatible endpoints, streamed reasoning blocks, and MCP tool integrations.</li>
+        <li><strong>Hybrid Smart Dictation:</strong> Direct audio input, live monochrome waveform, optional LLM polish, and multi-provider ASR.</li>
+        <li><strong>Workspaces &amp; Rich Output:</strong> Markdown, LaTeX, Mermaid diagrams, live HTML previews, local PRoot Linux, and SSH terminals.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="apk-heading">
+      <h2 id="apk-heading">APK Selection</h2>
+      <ul>
+        <li><strong><code>arm64-v8a</code> (recommended):</strong> Smaller download for most modern Android phones and tablets.</li>
+        <li><strong><code>universal</code>:</strong> Includes both <code>arm64-v8a</code> and <code>x86_64</code> ABIs for emulators or when unsure of your device architecture.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Privacy &amp; BYOK</h2>
+      <p>
+        Qloq is <strong>Bring Your Own Key</strong> and local-first with <strong>zero analytics or telemetry trackers</strong> and no remote APK self-update checks. Requests go directly to endpoints you configure. The app periodically fetches model metadata from <code>models.dev/api.json</code> every 4 hours with ETag caching (no user data or keys sent). The optional embedded Web UI is off by default and binds to <code>127.0.0.1</code> (localhost) unless you enable LAN access; enable JWT authentication before exposing it on a network.
+      </p>
+    </section>
+
     <footer>
-      Licensed under AGPL-3.0. Based on <a href="https://github.com/re-ovo/rikkahub">RikkaHub</a> (Copyright &copy; re-ovo and contributors). Modified by esnihil in 2026.
+      Licensed under <strong>GNU AGPL-3.0</strong>. Independently maintained snapshot derivative of
+      <a href="https://github.com/rikkahub/rikkahub">RikkaHub</a>
+      (baseline tag <code>v3.4.1</code>, commit <code>52656fa1ff48e21381214b8e43e760e5a53d446d</code>;
+      Copyright &copy; re-ovo and contributors). Modified by esnihil in 2026.
     </footer>
   </main>
 </body>

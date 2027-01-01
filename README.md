@@ -37,7 +37,7 @@ Download the latest signed APK directly from [GitHub Releases](https://github.co
 
 ## Upstream Attribution & What's Different in Qloq
 
-Qloq is an independently maintained **AGPL-3.0** derivative work based on [RikkaHub](https://github.com/re-ovo/rikkahub), Copyright (C) re-ovo and contributors. Modified by **esnihil** in **2026** for [Qloq](https://github.com/esnihil/qloq). See [NOTICE](NOTICE) and [LICENSE](LICENSE) for full attribution and license terms.
+Qloq is an independently maintained **AGPL-3.0** snapshot derivative based on [RikkaHub](https://github.com/rikkahub/rikkahub) baseline tag **`v3.4.1`** (commit `52656fa1ff48e21381214b8e43e760e5a53d446d`), Copyright (C) re-ovo and contributors. Modified by **esnihil** in **2026** for [Qloq](https://github.com/esnihil/qloq). See [NOTICE](NOTICE) and [LICENSE](LICENSE) for full attribution and license terms.
 
 Key changes specific to Qloq in this repository:
 
@@ -77,8 +77,10 @@ Key changes specific to Qloq in this repository:
 Qloq is **BYOK (Bring Your Own Key)** and **local-first**:
 
 - Requests go directly from your device to the AI, search, WebDAV, SSH, or MCP endpoints you configure.
-- **Zero analytics or trackers** and no telemetry SDKs.
+- **Automatic model-catalog refresh:** Qloq periodically refreshes its local model metadata catalog from `https://models.dev/api.json` (every 4 hours, via `ModelsDevUpdater.kt` with `ETag` caching) to keep model capabilities and pricing up to date. No prompts, API keys, or user identifiers are sent with this request.
+- **Zero analytics or telemetry trackers** and no third-party tracking SDKs.
 - **No remote self-update checks** or background prompts for external APKs.
+- **Optional embedded Web UI:** Disabled by default. When enabled, it binds to localhost only (`127.0.0.1`) by default; enable JWT authentication with a strong password before exposing it to your local network (LAN).
 - Conversations, assistants, and settings are stored locally on your device, and local DataStore credentials, the Room database (`qloq_db`), and shared preferences are excluded from Android cloud backup and device-to-device transfer.
 - **Network security config (`network_security_config.xml`):** Cleartext HTTP traffic and user-installed CA certificates are permitted so users can connect to local/LAN LLM servers (such as Ollama, LM Studio, or vLLM), self-hosted WebDAV/MCP endpoints, private CA-signed services, and local proxies. This configuration is never used for remote telemetry.
 
@@ -99,23 +101,26 @@ All sensitive permissions are **strictly opt-in** and tied to local features you
 
 ## Building
 
-Clone the repository and build the GitHub Debug APK with Gradle:
+Clone the repository, install web UI dependencies, and build the GitHub Debug APK with Gradle:
 
 ```bash
-./gradlew :app:assembleGithubDebug
+cd web-ui && pnpm install --frozen-lockfile && cd ..
+./gradlew :app:assembleGithubDebug --console=plain
 ```
 
-Other common commands:
+Verification commands matching CI:
 
 ```bash
-./gradlew test          # Run JVM unit tests across modules
-./gradlew lint          # Run Android Lint
-./gradlew spotlessCheck # Check Kotlin formatting
+./gradlew spotlessCheck --console=plain
+./gradlew :ai:test :speech:test :mediagen:test :search:test :document:test :oauth:test :ui:test :common:test :app:testGithubDebugUnitTest --console=plain
+./gradlew :app:assembleGithubDebug --console=plain
 ```
 
 Requirements:
-- Android Studio (recent stable) with **JDK 17+**
-- Android SDK (`compileSdk 37`, `minSdk 26`)
+- Android Studio (recent stable)
+- **JDK 21** (CI uses JetBrains Runtime 21; Gradle daemon toolchain is configured for JDK 25 via `gradle/gradle-daemon-jvm.properties`)
+- **Node 22** and **pnpm 11** (required for `:web:buildWebUi`)
+- Android SDK (`compileSdk 37` minor API level 2, `minSdk 26`)
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for issue templates, verification steps, and contribution guidelines.
 

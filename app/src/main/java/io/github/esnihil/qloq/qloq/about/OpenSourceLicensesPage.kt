@@ -42,7 +42,7 @@ import me.rerere.hugeicons.stroke.License
 import me.rerere.hugeicons.stroke.Package
 
 private const val QLOQ_REPO_URL = "https://github.com/esnihil/qloq"
-private const val RIKKAHUB_REPO_URL = "https://github.com/re-ovo/rikkahub"
+private const val RIKKAHUB_REPO_URL = "https://github.com/rikkahub/rikkahub"
 
 private val CardShape = RoundedCornerShape(12.dp)
 

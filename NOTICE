@@ -18,13 +18,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 Upstream Attribution & Modification Notice:
 
-Qloq is a modified derivative work based on RikkaHub
-(https://github.com/re-ovo/rikkahub), Copyright (C) re-ovo and contributors,
-licensed under the GNU Affero General Public License v3.0 (AGPL-3.0).
+Qloq is an independently maintained derivative work based on a snapshot of
+RikkaHub (https://github.com/rikkahub/rikkahub), Copyright (C) re-ovo and
+contributors, licensed under the GNU Affero General Public License v3.0
+(AGPL-3.0).
 
 Provenance:
-Qloq's initial commit (0acdbaf) was imported from upstream RikkaHub
-(https://github.com/re-ovo/rikkahub, AGPL-3.0) with full attribution preserved.
+Qloq's initial commit (0acdbaf) was imported as an independently maintained
+AGPL-3.0 snapshot derivative from upstream RikkaHub
+(https://github.com/rikkahub/rikkahub) baseline tag v3.4.1
+(commit 52656fa1ff48e21381214b8e43e760e5a53d446d) with full attribution
+preserved.
 
 Modified by esnihil in 2026 for Qloq
 (https://github.com/esnihil/qloq), including:
@@ -33,3 +37,4 @@ Modified by esnihil in 2026 for Qloq
 - Dedicated in-app Open-Source Licenses & Credits screen with upstream and third-party attribution
 - Repository documentation, issue templates, and CI workflow updates for Qloq releases
 - v1.1.0 additions and refinements: Hybrid Smart Dictation (direct audio input, live waveform, optional LLM polish), matte fade-out edges replacing real-time blur, Material 3 Expressive polish, exact IME bottom-lock scrolling, and collapsible matte translation cards
+- v1.1.1 hardening and documentation pass: atomic CAS start guard in PcmAudioRecorder, localhost-only (127.0.0.1) safe default for the optional embedded Web UI, expanded JVM unit tests (audio concurrency, IME bottom-lock state, settings defaults), CI workflow cleanup and Node 24-ready actions, and updated provenance, privacy, and build documentation

@@ -2,6 +2,13 @@ package io.github.esnihil.qloq.web
 
 import android.content.Context
 import android.util.Log
+import io.github.esnihil.qloq.AppScope
+import io.github.esnihil.qloq.data.datastore.SettingsStore
+import io.github.esnihil.qloq.data.files.FilesManager
+import io.github.esnihil.qloq.data.repository.ConversationRepository
+import io.github.esnihil.qloq.data.repository.FolderRepository
+import io.github.esnihil.qloq.service.ChatService
+import io.github.esnihil.qloq.web.startWebServer
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.EmbeddedServer
 import kotlinx.coroutines.CoroutineScope
@@ -11,13 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import io.github.esnihil.qloq.AppScope
-import io.github.esnihil.qloq.data.datastore.SettingsStore
-import io.github.esnihil.qloq.data.files.FilesManager
-import io.github.esnihil.qloq.data.repository.ConversationRepository
-import io.github.esnihil.qloq.data.repository.FolderRepository
-import io.github.esnihil.qloq.service.ChatService
-import io.github.esnihil.qloq.web.startWebServer
 import java.net.ServerSocket
 
 private const val TAG = "WebServerManager"
@@ -29,7 +29,7 @@ data class WebServerState(
     val isLoading: Boolean = false,
     val port: Int = 8080,
     val serviceName: String = DEFAULT_SERVICE_NAME,
-    val localhostOnly: Boolean = false,
+    val localhostOnly: Boolean = true,
     val hostname: String? = null,
     val address: String? = null,
     val error: String? = null
@@ -53,7 +53,7 @@ class WebServerManager(
     fun start(
         port: Int = 8080,
         serviceName: String = DEFAULT_SERVICE_NAME,
-        localhostOnly: Boolean = false
+        localhostOnly: Boolean = true
     ) {
         if (server != null) {
             Log.w(TAG, "Server already running")

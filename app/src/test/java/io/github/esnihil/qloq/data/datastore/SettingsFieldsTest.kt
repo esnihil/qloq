@@ -57,6 +57,7 @@ class SettingsFieldsTest {
         assertEquals(STORED_KEYS, stored.keys)
         assertEquals(true, stored["dynamic_color"])
         assertEquals(9090, stored["web_server_port"])
+        assertEquals(false, stored["web_server_localhost_only"])
         assertEquals(1.5f, stored["default_tts_playback_speed"])
         assertEquals(0.9f, stored["auto_compress_threshold"])
         assertEquals("title", stored["title_prompt"])
@@ -84,6 +85,7 @@ class SettingsFieldsTest {
         assertEquals(false, settings.dynamicColor)
         assertEquals(false, settings.hasCompletedOnboarding)
         assertEquals(8080, settings.webServerPort)
+        assertEquals(true, settings.webServerLocalhostOnly)
     }
 
     @Test
@@ -203,7 +205,7 @@ private val SAMPLE = Settings(
     webServerPort = 9090,
     webServerJwtEnabled = true,
     webServerAccessPassword = "secret",
-    webServerLocalhostOnly = true,
+    webServerLocalhostOnly = false,
     backupReminderConfig = BackupReminderConfig(enabled = true),
     sponsorAlertDismissedAt = 7,
     hasCompletedOnboarding = true,

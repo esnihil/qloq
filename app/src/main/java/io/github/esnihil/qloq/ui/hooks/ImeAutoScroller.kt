@@ -3,7 +3,6 @@ package io.github.esnihil.qloq.ui.hooks
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,11 +17,22 @@ import androidx.compose.ui.unit.dp
 
 private val NearBottomThreshold = 24.dp
 
-@Stable
-class ImeBottomLockController internal constructor(
-    private val lazyListState: LazyListState,
-    private val ime: WindowInsets,
-    private val getDensity: () -> Density,
+internal sealed interface ImeBottomLockAction {
+    data object None : ImeBottomLockAction
+    data class DispatchDelta(val delta: Float) : ImeBottomLockAction
+    data class ScrollToBottom(val itemIndex: Int) : ImeBottomLockAction
+}
+
+internal data class ImeLayoutSnapshot(
+    val totalItemsCount: Int,
+    val lastVisibleIndex: Int?,
+    val lastVisibleEndOffset: Int?,
+    val viewportEndOffset: Int,
+    val afterContentPadding: Int,
+    val canScrollForward: Boolean,
+)
+
+internal class ImeBottomLockState(
     private val canScroll: (delta: Int) -> Boolean,
     private val onLockStart: () -> Unit,
 ) {
@@ -31,17 +41,18 @@ class ImeBottomLockController internal constructor(
     private var wasNearBottomBeforeIme = false
     private var lockedToBottom = false
 
-    internal fun onManualDragStart() {
+    fun onManualDragStart() {
         if (lastRawImeBottom > 0) {
             lockedToBottom = false
         }
     }
 
-    fun syncToBottomIfLocked() {
-        val density = getDensity()
-        val rawImeBottom = ime.getBottom(density)
-        val layoutInfo = lazyListState.layoutInfo
-        val afterContentPadding = layoutInfo.afterContentPadding
+    fun sync(
+        rawImeBottom: Int,
+        snapshot: ImeLayoutSnapshot,
+        nearBottomThresholdPx: Int,
+    ): ImeBottomLockAction {
+        val afterContentPadding = snapshot.afterContentPadding
         val prevImeBottom = lastRawImeBottom
         val prevAfterPadding = lastAfterContentPadding ?: afterContentPadding
 
@@ -49,9 +60,9 @@ class ImeBottomLockController internal constructor(
         lastAfterContentPadding = afterContentPadding
 
         if (prevImeBottom == 0 && rawImeBottom == 0) {
-            wasNearBottomBeforeIme = isNearBottom(layoutInfo, density)
+            wasNearBottomBeforeIme = isNearBottom(snapshot, nearBottomThresholdPx)
             lockedToBottom = false
-            return
+            return ImeBottomLockAction.None
         }
 
         if (prevImeBottom == 0 && rawImeBottom > 0) {
@@ -63,39 +74,83 @@ class ImeBottomLockController internal constructor(
 
         if (rawImeBottom == 0) {
             lockedToBottom = false
-            wasNearBottomBeforeIme = isNearBottom(layoutInfo, density)
-            return
+            wasNearBottomBeforeIme = isNearBottom(snapshot, nearBottomThresholdPx)
+            return ImeBottomLockAction.None
         }
 
         if (lockedToBottom && afterContentPadding > prevAfterPadding) {
             val paddingDelta = afterContentPadding - prevAfterPadding
-            if (canScroll(paddingDelta) && lazyListState.canScrollForward) {
-                val totalItemsCount = layoutInfo.totalItemsCount
+            if (canScroll(paddingDelta) && snapshot.canScrollForward) {
+                val totalItemsCount = snapshot.totalItemsCount
                 if (totalItemsCount > 0) {
-                    val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()
-                    if (lastVisible != null && lastVisible.index == totalItemsCount - 1) {
-                        val viewportBottom = layoutInfo.viewportEndOffset - afterContentPadding
-                        val gap = (lastVisible.offset + lastVisible.size) - viewportBottom
+                    val lastVisibleIndex = snapshot.lastVisibleIndex
+                    val lastVisibleEndOffset = snapshot.lastVisibleEndOffset
+                    if (lastVisibleIndex == totalItemsCount - 1 && lastVisibleEndOffset != null) {
+                        val viewportBottom = snapshot.viewportEndOffset - afterContentPadding
+                        val gap = lastVisibleEndOffset - viewportBottom
                         if (gap > 0) {
-                            lazyListState.dispatchRawDelta(gap.toFloat())
+                            return ImeBottomLockAction.DispatchDelta(gap.toFloat())
                         }
                     } else {
-                        lazyListState.requestScrollToItem(index = totalItemsCount - 1, scrollOffset = 0)
+                        return ImeBottomLockAction.ScrollToBottom(itemIndex = totalItemsCount - 1)
                     }
                 }
             }
         }
+        return ImeBottomLockAction.None
     }
 
-    private fun isNearBottom(layoutInfo: LazyListLayoutInfo, density: Density): Boolean {
-        val totalItemsCount = layoutInfo.totalItemsCount
+    private fun isNearBottom(snapshot: ImeLayoutSnapshot, thresholdPx: Int): Boolean {
+        val totalItemsCount = snapshot.totalItemsCount
         if (totalItemsCount == 0) return false
-        if (!lazyListState.canScrollForward) return true
-        val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull() ?: return false
-        if (lastVisible.index != totalItemsCount - 1) return false
-        val viewportBottom = layoutInfo.viewportEndOffset - layoutInfo.afterContentPadding
-        val thresholdPx = with(density) { NearBottomThreshold.roundToPx() }
-        return (lastVisible.offset + lastVisible.size) - viewportBottom <= thresholdPx
+        if (!snapshot.canScrollForward) return true
+        if (snapshot.lastVisibleIndex != totalItemsCount - 1) return false
+        val lastVisibleEndOffset = snapshot.lastVisibleEndOffset ?: return false
+        val viewportBottom = snapshot.viewportEndOffset - snapshot.afterContentPadding
+        return lastVisibleEndOffset - viewportBottom <= thresholdPx
+    }
+}
+
+@Stable
+class ImeBottomLockController internal constructor(
+    private val lazyListState: LazyListState,
+    private val ime: WindowInsets,
+    private val getDensity: () -> Density,
+    private val canScroll: (delta: Int) -> Boolean,
+    private val onLockStart: () -> Unit,
+) {
+    private val state = ImeBottomLockState(
+        canScroll = canScroll,
+        onLockStart = onLockStart,
+    )
+
+    internal fun onManualDragStart() {
+        state.onManualDragStart()
+    }
+
+    fun syncToBottomIfLocked() {
+        val density = getDensity()
+        val layoutInfo = lazyListState.layoutInfo
+        val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()
+        val action = state.sync(
+            rawImeBottom = ime.getBottom(density),
+            snapshot = ImeLayoutSnapshot(
+                totalItemsCount = layoutInfo.totalItemsCount,
+                lastVisibleIndex = lastVisible?.index,
+                lastVisibleEndOffset = lastVisible?.let { it.offset + it.size },
+                viewportEndOffset = layoutInfo.viewportEndOffset,
+                afterContentPadding = layoutInfo.afterContentPadding,
+                canScrollForward = lazyListState.canScrollForward,
+            ),
+            nearBottomThresholdPx = with(density) { NearBottomThreshold.roundToPx() },
+        )
+        when (action) {
+            ImeBottomLockAction.None -> Unit
+            is ImeBottomLockAction.DispatchDelta -> lazyListState.dispatchRawDelta(action.delta)
+            is ImeBottomLockAction.ScrollToBottom -> {
+                lazyListState.requestScrollToItem(index = action.itemIndex, scrollOffset = 0)
+            }
+        }
     }
 }
 

@@ -137,12 +137,14 @@ class PcmAudioRecorder internal constructor(
         onMaxDurationReached: (() -> Unit)? = null,
         onError: ((Throwable) -> Unit)? = null,
     ): Boolean {
-        if (capturing.get()) return false
+        if (!capturing.compareAndSet(false, true)) return false
         if (!scope.isActive) {
+            capturing.set(false)
             onError?.invoke(IllegalStateException("PcmAudioRecorder has been released"))
             return false
         }
         if (!hasPermission()) {
+            capturing.set(false)
             onError?.invoke(SecurityException("Microphone permission is required"))
             return false
         }
@@ -150,64 +152,75 @@ class PcmAudioRecorder internal constructor(
         val source = try {
             audioSourceFactory(sampleRate)
         } catch (e: Exception) {
+            capturing.set(false)
             onError?.invoke(e)
             return false
         }
 
         val activeSession = ++sessionId
-        synchronized(bufferLock) {
-            pcmBuffer = ByteArrayOutputStream()
-        }
-        _amplitudes.value = emptyList()
-        activeSource = source
-        capturing.set(true)
-        _isRecording.value = true
+        try {
+            synchronized(bufferLock) {
+                pcmBuffer = ByteArrayOutputStream()
+            }
+            _amplitudes.value = emptyList()
+            activeSource = source
+            _isRecording.value = true
 
-        captureJob = scope.launch(Dispatchers.IO) {
-            var hitMaxDuration = false
-            try {
-                source.startRecording()
-                val readBuffer = ByteArray(source.bufferSizeBytes)
-                while (isActive && capturing.get() && activeSession == sessionId) {
-                    val read = source.read(readBuffer, 0, readBuffer.size)
-                    if (read > 0) {
-                        if (!capturing.get() || activeSession != sessionId) break
-                        val bytesAccepted = appendPcm(readBuffer, read)
-                        if (bytesAccepted > 0) {
-                            val amplitude = calculateRmsAmplitude(readBuffer, bytesAccepted)
-                            _amplitudes.update { it.appendAmplitude(amplitude) }
-                            onAmplitude?.invoke(amplitude)
+            captureJob = scope.launch(Dispatchers.IO) {
+                var hitMaxDuration = false
+                try {
+                    source.startRecording()
+                    val readBuffer = ByteArray(source.bufferSizeBytes)
+                    while (isActive && capturing.get() && activeSession == sessionId) {
+                        val read = source.read(readBuffer, 0, readBuffer.size)
+                        if (read > 0) {
+                            if (!capturing.get() || activeSession != sessionId) break
+                            val bytesAccepted = appendPcm(readBuffer, read)
+                            if (bytesAccepted > 0) {
+                                val amplitude = calculateRmsAmplitude(readBuffer, bytesAccepted)
+                                _amplitudes.update { it.appendAmplitude(amplitude) }
+                                onAmplitude?.invoke(amplitude)
+                            }
+                            if (bufferedSize() >= maxPcmBytes) {
+                                hitMaxDuration = true
+                                capturing.set(false)
+                                break
+                            }
+                        } else if (read < 0) {
+                            throw IllegalStateException("AudioRecord read error: $read")
                         }
-                        if (bufferedSize() >= maxPcmBytes) {
-                            hitMaxDuration = true
-                            capturing.set(false)
-                            break
-                        }
-                    } else if (read < 0) {
-                        throw IllegalStateException("AudioRecord read error: $read")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (activeSession == sessionId && capturing.get()) {
+                        onError?.invoke(e)
+                    }
+                } finally {
+                    val shouldNotifyMax = hitMaxDuration && activeSession == sessionId
+                    capturing.set(false)
+                    source.stop()
+                    source.release()
+                    if (activeSource === source) {
+                        activeSource = null
+                    }
+                    if (activeSession == sessionId) {
+                        _isRecording.value = false
+                    }
+                    if (shouldNotifyMax) {
+                        onMaxDurationReached?.invoke()
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (activeSession == sessionId && capturing.get()) {
-                    onError?.invoke(e)
-                }
-            } finally {
-                val shouldNotifyMax = hitMaxDuration && activeSession == sessionId
-                capturing.set(false)
-                source.stop()
-                source.release()
-                if (activeSource === source) {
-                    activeSource = null
-                }
-                if (activeSession == sessionId) {
-                    _isRecording.value = false
-                }
-                if (shouldNotifyMax) {
-                    onMaxDurationReached?.invoke()
-                }
             }
+        } catch (e: Exception) {
+            if (activeSource === source) {
+                activeSource = null
+            }
+            runCatching { source.release() }
+            _isRecording.value = false
+            capturing.set(false)
+            onError?.invoke(e)
+            return false
         }
         return true
     }

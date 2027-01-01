@@ -17,8 +17,10 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class PcmAudioRecorderTest {
 
@@ -195,6 +197,79 @@ class PcmAudioRecorderTest {
         assertTrue(source.released.get())
         assertFalse(recorder.isRecording.value)
         assertTrue(scope.isActive)
+    }
+
+    @Test
+    fun `concurrent start calls only start a single recording session`() {
+        val threads = 8
+        val startGate = CountDownLatch(1)
+        val ready = CountDownLatch(threads)
+        val sourceCreated = AtomicInteger(0)
+        val winners = AtomicInteger(0)
+        val source = FakePcmAudioSource(chunks = listOf(ByteArray(16_000) { 7 }))
+        val recorder = PcmAudioRecorder(
+            sampleRate = 16_000,
+            maxDurationSeconds = 120,
+            scope = scope,
+            hasPermission = { true },
+            audioSourceFactory = {
+                sourceCreated.incrementAndGet()
+                Thread.sleep(25)
+                source
+            },
+        )
+        val executor = Executors.newFixedThreadPool(threads)
+        try {
+            val done = CountDownLatch(threads)
+            repeat(threads) {
+                executor.submit {
+                    ready.countDown()
+                    startGate.await()
+                    if (recorder.start()) {
+                        winners.incrementAndGet()
+                    }
+                    done.countDown()
+                }
+            }
+            assertTrue(ready.await(2, TimeUnit.SECONDS))
+            startGate.countDown()
+            assertTrue(done.await(5, TimeUnit.SECONDS))
+
+            assertEquals(1, winners.get())
+            assertEquals(1, sourceCreated.get())
+            assertTrue(recorder.isRecording.value)
+        } finally {
+            recorder.cancel()
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `start resets capturing state when audio source initialization fails`() {
+        val attempts = AtomicInteger(0)
+        val source = FakePcmAudioSource(chunks = listOf(ByteArray(16_000) { 8 }))
+        val recorder = PcmAudioRecorder(
+            sampleRate = 16_000,
+            maxDurationSeconds = 120,
+            scope = scope,
+            hasPermission = { true },
+            audioSourceFactory = {
+                if (attempts.incrementAndGet() == 1) {
+                    throw IllegalStateException("AudioRecord init failed")
+                }
+                source
+            },
+        )
+
+        var firstError: Throwable? = null
+        assertFalse(recorder.start(onError = { firstError = it }))
+        assertTrue(firstError is IllegalStateException)
+        assertFalse(recorder.isRecording.value)
+
+        assertTrue(recorder.start())
+        assertTrue(recorder.isRecording.value)
+        recorder.cancel()
+        assertTrue(source.released.get())
     }
 
     private class FakePcmAudioSource(
